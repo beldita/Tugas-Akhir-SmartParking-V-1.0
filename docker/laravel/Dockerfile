@@ -7,7 +7,7 @@ RUN apk add --no-cache \
     freetype-dev \
     zip \
     libzip-dev \
-    postgresql-dev \
+    libpq-dev \
     bash
 
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \

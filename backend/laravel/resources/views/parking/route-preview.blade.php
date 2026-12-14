@@ -1,0 +1,469 @@
+@extends('layouts.app')
+
+@section('title', 'Simulasi Sistem — Smart Parking IoT')
+
+@section('content')
+    <div class="space-y-5">
+        {{-- 1. Live System Health Check (PostgreSQL, Redis, FastAPI, EMQX MQTT) --}}
+        <section class="rounded-3xl bg-[#252b3b] p-5 text-white shadow-lg sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#d7e4ec]">
+                        <span id="sys-overall-dot" class="h-2 w-2 rounded-full bg-[#fcb92c] animate-pulse"></span>
+                        <span id="sys-overall-label">Memeriksa layanan…</span>
+                    </span>
+                    <h1 class="mt-2.5 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                        Simulasi Sistem &amp; System Check
+                    </h1>
+                    <p class="mt-1 text-xs text-[#cfd6e0] sm:text-sm">
+                        Pastikan PostgreSQL, Redis, FastAPI (A*/Dijkstra), dan broker EMQX MQTT siap sebelum pengujian lapangan.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    id="sys-recheck-btn"
+                    class="inline-flex items-center gap-2 rounded-xl bg-[#5664d2] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#4552bd] disabled:opacity-60"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Cek Ulang Sistem</span>
+                </button>
+            </div>
+
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ([
+                    ['database', 'PostgreSQL DB', 'Topologi & sesi'],
+                    ['redis', 'Redis Cache', 'Cache geometri'],
+                    ['planner', 'FastAPI Planner', 'A* & Dijkstra'],
+                    ['mqtt', 'EMQX Broker MQTT', 'Telemetri sensor'],
+                ] as [$key, $title, $sub])
+                    <div id="svc-card-{{ $key }}" class="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-white">{{ $title }}</span>
+                            <span id="svc-badge-{{ $key }}" class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#adb5bd]">…</span>
+                        </div>
+                        <p id="svc-meta-{{ $key }}" class="mt-1.5 text-[11px] text-[#cfd6e0]">{{ $sub }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        {{-- 2. End-to-End Interactive Driver Journey Simulator (Live 2-Floor Blueprint!) --}}
+        <section data-system-simulator class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#5664d2]">Simulator End-to-End Live</p>
+                    <h2 class="mt-0.5 text-base font-bold text-slate-900">Simulasi Perjalanan Pengemudi Nyata</h2>
+                    <p class="text-xs text-slate-500">Jalankan alur lengkap seperti pengguna asli: buka sesi di gerbang, ukur sensor, tracking mobil melintas, hingga uji macet &amp; reroute otomatis.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="sim-session-status" class="rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">BELUM MULAI</span>
+                    <div id="sim-floor-tabs" class="flex items-center gap-1 rounded-xl bg-slate-100 p-1"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+                {{-- Live 2-Floor Blueprint Map --}}
+                <div class="border-b border-slate-100 bg-[#e2e8f0] lg:col-span-8 lg:border-b-0 lg:border-r">
+                    <svg id="sim-map-svg" viewBox="0 0 820 560" class="block h-[330px] w-full sm:h-[420px] lg:h-[470px]" role="img" aria-label="Peta simulasi end-to-end"></svg>
+                </div>
+
+                {{-- Interactive Step-by-Step Control Deck --}}
+                <div class="flex flex-col justify-between space-y-4 p-4 sm:p-5 lg:col-span-4">
+                    {{-- Live HUD --}}
+                    <div class="grid grid-cols-2 gap-2 rounded-2xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200/80">
+                        <div>
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">Tujuan</span>
+                            <strong id="sim-dest-label" class="text-sm font-extrabold text-teal-800">—</strong>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">Jarak</span>
+                            <strong id="sim-dist-label" class="text-sm font-extrabold text-slate-900 tabular-nums">—</strong>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">Posisi</span>
+                            <strong id="sim-node-label" class="text-xs font-bold text-slate-800">—</strong>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">Revisi</span>
+                            <strong id="sim-rev-label" class="text-xs font-bold text-[#5664d2] tabular-nums">—</strong>
+                        </div>
+                    </div>
+
+                    {{-- 5-Step Journey Controls --}}
+                    <div class="space-y-3 text-xs">
+                        <div class="space-y-1.5">
+                            <p class="font-bold text-slate-700">1. Gerbang Masuk</p>
+                            <button type="button" id="sim-btn-open"
+                                    class="w-full rounded-xl bg-[#5664d2] px-3 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#4552bd] disabled:opacity-40">
+                                Buka Sesi di Gerbang (ENTRY)
+                            </button>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <p class="font-bold text-slate-700">2. Sensor Ukur Gerbang (US-ENTRY)</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="sim-btn-measure-small" disabled
+                                        class="rounded-xl bg-emerald-600 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-40">
+                                    Mobil Kecil 4.5m
+                                </button>
+                                <button type="button" id="sim-btn-measure-large" disabled
+                                        class="rounded-xl bg-indigo-600 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-40">
+                                    Mobil Besar 5.2m
+                                </button>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <input id="sim-custom-length" type="number" step="0.1" min="0.5" max="20" value="4.8"
+                                       class="w-20 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums">
+                                <button type="button" id="sim-btn-measure-custom" disabled
+                                        class="flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40">
+                                    Kirim Panjang Kustom
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <p class="font-bold text-slate-700">3. Tracking Mobil Melintas (Sensor Langit-Langit)</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="sim-btn-step" disabled
+                                        class="rounded-xl bg-sky-600 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-sky-700 disabled:opacity-40">
+                                    Maju 1 Titik
+                                </button>
+                                <button type="button" id="sim-btn-autodrive" disabled
+                                        class="rounded-xl bg-[#252b3b] px-2.5 py-2 text-[11px] font-bold text-white hover:bg-slate-800 disabled:opacity-40">
+                                    ▶ Auto-Jalan
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <p class="font-bold text-slate-700">4. Simulasi Kemacetan &amp; Auto-Reroute</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="sim-btn-block-n2"
+                                        class="rounded-xl bg-rose-600 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-rose-700">
+                                    Macetkan N2
+                                </button>
+                                <button type="button" id="sim-btn-clear-n2"
+                                        class="rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">
+                                    Buka N2
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="sim-btn-end" disabled
+                            class="w-full rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-40">
+                        5. Selesai &amp; Lepas Slot
+                    </button>
+                </div>
+            </div>
+
+            {{-- Interactive Slot Occupancy Toggle Matrix (LDR Simulator) --}}
+            <div class="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">Atur Slot Terisi / Kosong (Simulasi Sensor LDR)</p>
+                        <p class="text-[11px] text-slate-500">Klik kotak slot di bawah <strong>atau langsung di denah</strong> untuk mengubah status terisi/kosong secara instan.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="sim-preset-all-free" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">Kosongkan Semua</button>
+                        <button type="button" id="sim-preset-fill-l1" class="rounded-lg bg-amber-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-amber-700">Penuhi L1</button>
+                        <button type="button" id="sim-preset-fill-l2" class="rounded-lg bg-cyan-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-cyan-800">Penuhi L2</button>
+                        <button type="button" id="sim-preset-default" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100">Reset Default</button>
+                    </div>
+                </div>
+                <div id="sim-slot-matrix" class="mt-3 space-y-2.5"></div>
+            </div>
+
+            {{-- One-Click Automated Deep Scenarios (same 6 scenarios as Python sensor_simulator.py) --}}
+            <div class="border-t border-slate-100 bg-white px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">Skenario Uji Otomatis (Sama dengan Python Simulator)</p>
+                        <p class="text-[11px] text-slate-500">Klik salah satu skenario untuk menjalankan rangkaian event sensor secara berurutan dan melihat respons denah secara live.</p>
+                    </div>
+                    <span id="sim-scenario-status" class="hidden rounded-full bg-[#5664d2]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#5664d2]">Menjalankan…</span>
+                </div>
+                <div id="sim-scenario-feedback" class="hidden mt-2.5 rounded-xl px-3 py-2 text-[11px] font-semibold"></div>
+                <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <button type="button" data-run-scenario="far-slot" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
+                        <span class="block text-xs font-bold text-slate-900">1. Slot Jauh (Lantai 2)</span>
+                        <span class="block text-[10.5px] text-slate-500">L1 penuh → mobil 5.2m via Ramp</span>
+                    </button>
+                    <button type="button" data-run-scenario="l2-obstacle" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
+                        <span class="block text-xs font-bold text-slate-900">2. Rintangan Lantai 2</span>
+                        <span class="block text-[10.5px] text-slate-500">Macet N9 &amp; N10 → uji reroute</span>
+                    </button>
+                    <button type="button" data-run-scenario="ramp-blocked" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
+                        <span class="block text-xs font-bold text-slate-900">3. Ramp Ditutup</span>
+                        <span class="block text-[10.5px] text-slate-500">Uji aman NO_ROUTE &amp; recovery</span>
+                    </button>
+                    <button type="button" data-run-scenario="rush-hour" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
+                        <span class="block text-xs font-bold text-slate-900">4. Jam Sibuk (3 Mobil)</span>
+                        <span class="block text-[10.5px] text-slate-500">Masuk bergantian &amp; isi berurutan</span>
+                    </button>
+                    <button type="button" data-run-scenario="bool-esp32" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
+                        <span class="block text-xs font-bold text-slate-900">5. Payload Boolean ESP32</span>
+                        <span class="block text-[10.5px] text-slate-500">detected / occupied true/false</span>
+                    </button>
+                    <button type="button" data-run-scenario="congestion-recover" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
+                        <span class="block text-xs font-bold text-slate-900">6. Macet N2 → N3</span>
+                        <span class="block text-[10.5px] text-slate-500">Auto-reroute lalu kembali lancar</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        {{-- 3. Manual Per-Sensor Simulator Trigger (moved here from public driver page for clean MVP UX) --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" @if(config('parking.manual_sensor_panel')) data-manual-sensor-panel @endif>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#5664d2]">Simulator Perangkat Live</p>
+                    <h2 class="mt-0.5 text-base font-bold text-slate-900">Kirim Event Sensor Uji Coba</h2>
+                    <p class="text-xs text-slate-500">
+                        Mengirim payload langsung ke pipeline ingest &amp; memproses antrean rute agar langsung terlihat di halaman pengemudi.
+                    </p>
+                </div>
+            </div>
+
+            <form id="sys-sim-form" class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <div>
+                    <label for="sim-sensor" class="block text-xs font-semibold text-slate-700">Pilih Sensor</label>
+                    <select id="sim-sensor" required class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-[#5664d2] focus:outline-none">
+                        <option value="">Memuat sensor…</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="sim-status" class="block text-xs font-semibold text-slate-700">Status / Aksi</label>
+                    <select id="sim-status" required class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-[#5664d2] focus:outline-none">
+                        <option value="CLEAR">CLEAR (Lancar)</option>
+                        <option value="PASSING">PASSING (Mobil Lewat / Tracking)</option>
+                        <option value="BLOCKED">BLOCKED (Macet / Reroute)</option>
+                        <option value="MEASURED">MEASURED (Ukur Gerbang)</option>
+                        <option value="AVAILABLE">AVAILABLE (Slot Kosong)</option>
+                        <option value="OCCUPIED">OCCUPIED (Slot Terisi)</option>
+                    </select>
+                </div>
+                <div id="sim-length-wrap">
+                    <label for="sim-length" class="block text-xs font-semibold text-slate-700">Panjang (m) untuk MEASURED</label>
+                    <input id="sim-length" type="number" step="0.1" min="0.1" max="20" value="4.5"
+                           class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs tabular-nums text-slate-900 focus:border-[#5664d2] focus:outline-none">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" id="sim-send-btn"
+                            class="h-[42px] w-full rounded-xl bg-[#1cbb8c] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#17a37a] disabled:opacity-60">
+                        Kirim Simulasi
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                <span class="font-semibold text-slate-700">Atau uji via MQTT CLI:</span>
+                <code class="rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] text-slate-800">python3 algorithm/worker/sensor_simulator.py --demo</code>
+            </div>
+
+            <div id="sys-sim-log" class="mt-4 hidden max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] text-emerald-300"></div>
+        </section>
+
+        {{-- 3. Quick Route Preview Form (preserved 100% for A* + Dijkstra check & automated tests) --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="mb-4 flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Uji Algoritma Cepat</p>
+                    <h2 class="mt-0.5 text-lg font-bold tracking-tight text-slate-900">Uji Pencarian Slot &amp; Rute</h2>
+                    <p class="mt-1 text-sm text-slate-600">
+                        Masukkan panjang kendaraan untuk melihat slot terpilih (A*) dan jalur terpendek (Dijkstra) tanpa membuka sesi gerbang.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('parking.preview') }}" class="space-y-3">
+                @csrf
+                <label for="length" class="block text-sm font-semibold text-slate-800">
+                    Panjang kendaraan (meter)
+                </label>
+                <div class="flex flex-col gap-2.5 sm:flex-row">
+                    <input
+                        id="length"
+                        name="length_m"
+                        type="number"
+                        inputmode="decimal"
+                        min="0.01"
+                        step="any"
+                        required
+                        value="{{ old('length_m', $length ?? '') }}"
+                        placeholder="4.5"
+                        class="tap-target w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 sm:max-w-[14rem]"
+                    >
+                    <button
+                        type="submit"
+                        class="tap-target inline-flex items-center justify-center rounded-xl bg-teal-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                    >
+                        Cari rute parkir
+                    </button>
+                </div>
+                @error('length_m')
+                    <p class="text-sm font-medium text-red-700" role="alert">{{ $message }}</p>
+                @enderror
+                @php
+                    $clsSettings = \App\Http\Controllers\OperatorSettingsController::currentSettings();
+                @endphp
+                <p class="text-xs text-slate-500">
+                    Aturan klasifikasi aktif: &lt; {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">SMALL</span>,
+                    ≥ {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">LARGE</span>
+                    (ubah di <a href="{{ route('operator.settings') }}" class="font-semibold text-[#5664d2] hover:underline">Parameter Global</a>).
+                </p>
+            </form>
+        </section>
+
+        @isset($message)
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900" role="status">
+                {{ $message }}
+            </div>
+        @endisset
+
+        @isset($destination)
+            <section class="rounded-2xl border border-teal-200 bg-white p-5 shadow-sm" aria-labelledby="destination">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Hasil Simulasi</p>
+                        <h2 id="destination" class="mt-0.5 text-2xl font-bold text-slate-900">
+                            Slot {{ $destination }}
+                        </h2>
+                        <p class="mt-0.5 text-sm text-slate-600">
+                            Panjang kendaraan: <span class="font-semibold text-slate-900">{{ $length ?? '—' }} m</span>
+                        </p>
+                    </div>
+                    <div class="rounded-xl bg-teal-50 px-4 py-2 text-center ring-1 ring-teal-200">
+                        <span class="block text-xl font-bold text-teal-800 tabular-nums">{{ $distance }} m</span>
+                        <span class="block text-[10px] font-semibold uppercase tracking-wide text-teal-700">Total jarak</span>
+                    </div>
+                </div>
+
+                @isset($steps)
+                    <div class="mt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Urutan simpang</p>
+                        <ol class="mt-2 flex flex-wrap items-center gap-2">
+                            @foreach ($steps as $step)
+                                <li class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800">
+                                    {{ $step->code }} <span class="font-normal text-slate-500">({{ $step->floor }})</span>
+                                </li>
+                                @if (!$loop->last)
+                                    <li class="text-slate-400" aria-hidden="true">→</li>
+                                @endif
+                            @endforeach
+                        </ol>
+                    </div>
+                @endisset
+            </section>
+        @endisset
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const dot = document.getElementById('sys-overall-dot');
+            const label = document.getElementById('sys-overall-label');
+            const recheckBtn = document.getElementById('sys-recheck-btn');
+            const sensorSelect = document.getElementById('sim-sensor');
+            const statusSelect = document.getElementById('sim-status');
+            const lengthInput = document.getElementById('sim-length');
+            const simForm = document.getElementById('sys-sim-form');
+            const simLog = document.getElementById('sys-sim-log');
+            const simBtn = document.getElementById('sim-send-btn');
+
+            function appendLog(text, isErr = false) {
+                simLog.classList.remove('hidden');
+                const row = document.createElement('div');
+                row.className = isErr ? 'text-rose-400' : 'text-emerald-300';
+                row.textContent = `[${new Date().toLocaleTimeString('id-ID')}] ${text}`;
+                simLog.prepend(row);
+            }
+
+            function renderService(key, svc, metaFormatter) {
+                const badge = document.getElementById(`svc-badge-${key}`);
+                const meta = document.getElementById(`svc-meta-${key}`);
+                if (!badge || !meta || !svc) return;
+                if (svc.ok) {
+                    badge.className = 'rounded-full bg-[#1cbb8c]/20 px-2 py-0.5 text-[10px] font-bold text-[#86f2cf] tabular-nums';
+                    badge.textContent = `OK · ${svc.latency_ms}ms`;
+                    meta.textContent = metaFormatter(svc.meta || {});
+                } else {
+                    badge.className = 'rounded-full bg-[#ff3d60]/25 px-2 py-0.5 text-[10px] font-bold text-rose-200';
+                    badge.textContent = 'GAGAL';
+                    meta.textContent = svc.error || 'Tidak dapat dijangkau';
+                }
+            }
+
+            async function runHealthCheck() {
+                recheckBtn.disabled = true;
+                label.textContent = 'Memeriksa layanan…';
+                dot.className = 'h-2 w-2 rounded-full bg-[#fcb92c] animate-pulse';
+                try {
+                    const res = await fetch('/api/system/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                    const data = await res.json();
+                    const s = data.services || {};
+                    renderService('database', s.database, (m) => `${m.version || '—'} · ${m.floors} lantai, ${m.slots} slot, ${m.sensors} sensor`);
+                    renderService('redis', s.redis, (m) => `Driver: ${m.driver || 'redis'}`);
+                    renderService('planner', s.planner, () => 'Endpoint /health merespons OK');
+                    renderService('mqtt', s.mqtt, (m) => `Broker ${m.host}:${m.port} aktif`);
+
+                    if (data.ok) {
+                        dot.className = 'h-2 w-2 rounded-full bg-[#1cbb8c]';
+                        label.textContent = 'Semua Sistem Siap';
+                    } else {
+                        dot.className = 'h-2 w-2 rounded-full bg-[#ff3d60]';
+                        label.textContent = 'Ada Layanan Bermasalah';
+                    }
+
+                    if (Array.isArray(data.sensors) && sensorSelect) {
+                        const prev = sensorSelect.value;
+                        sensorSelect.innerHTML = '';
+                        data.sensors.forEach((sn) => {
+                            const opt = document.createElement('option');
+                            opt.value = sn.code;
+                            opt.textContent = `${sn.code} (${sn.type})`;
+                            sensorSelect.appendChild(opt);
+                        });
+                        if (prev) sensorSelect.value = prev;
+                    }
+                } catch (err) {
+                    dot.className = 'h-2 w-2 rounded-full bg-[#ff3d60]';
+                    label.textContent = 'Gagal Memeriksa Sistem';
+                } finally {
+                    recheckBtn.disabled = false;
+                }
+            }
+
+            simForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!sensorSelect.value) return;
+                simBtn.disabled = true;
+                const payload = {
+                    sensor_code: sensorSelect.value,
+                    status: statusSelect.value,
+                };
+                if (statusSelect.value === 'MEASURED') {
+                    payload.length_m = parseFloat(lengthInput.value || '4.5');
+                }
+                try {
+                    const res = await fetch('/api/system/simulate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const body = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`);
+                    appendLog(`OK -> ${payload.sensor_code} [${payload.status}]${payload.length_m ? ` (${payload.length_m}m)` : ''} diterima.`);
+                } catch (err) {
+                    appendLog(`ERROR -> ${err.message}`, true);
+                } finally {
+                    simBtn.disabled = false;
+                }
+            });
+
+            recheckBtn?.addEventListener('click', runHealthCheck);
+            runHealthCheck();
+        });
+    </script>
+@endsection

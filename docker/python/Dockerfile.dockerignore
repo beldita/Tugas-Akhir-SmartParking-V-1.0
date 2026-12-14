@@ -1,0 +1,7 @@
+*
+!algorithm/
+!algorithm/requirements.txt
+!algorithm/parking_planner/
+!algorithm/parking_planner/**
+**/__pycache__/
+**/*.py[cod]

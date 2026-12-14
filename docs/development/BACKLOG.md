@@ -1,0 +1,14 @@
+# Backlog eksekusi
+
+Gunakan [rencana induk Smart Parking](SMART_PARKING_MASTER_PLAN.md) untuk status SP-00 sampai SP-06 dan checklist tiap tahap. Backlog ini memuat konteks teknis dari [status kode saat inisialisasi](../agent-memory/PROJECT.md). Cocokkan dengan checkout sebelum memilih pekerjaan.
+
+| Tahap | Peran utama | Entry point atau kontrak | Selesai ketika |
+| --- | --- | --- | --- |
+| 1. Verifikasi fondasi lokal | DevOps dan QA, Backend, Routing | [Compose](../../docker-compose.yml), [seeder demo](../../backend/laravel/database/seeders/SmartParkingTopologySeeder.php), [ParkingRoutePlanner](../../backend/laravel/app/Services/ParkingRoutePlanner.php) | Migrasi dan seeder jalan di PostgreSQL. Panggilan planner dari Laravel menghasilkan rute dari `L1-ENTRY` ke slot `L2-A01`, kemudian menghasilkan `NO_ROUTE` saat satu-satunya konektor diblokir. |
+| 2. Sesi dan revisi rute | Backend, Routing | [Migrasi Smart Parking](../../backend/laravel/database/migrations/2026_10_17_000003_create_smart_parking_memory_tables.php), [kontrak routing](../agent-memory/roles/routing.md) | Pengemudi mendapat sesi anonim dan revisi awal. Simpang terakhir dapat dikonfirmasi untuk perencanaan ulang. Revisi dan hasil navigasi dapat dibaca lewat Laravel. |
+| 3. Ingest MQTT dan reroute | IoT dan Realtime, Backend, Routing | [Ingest HTTP](../../backend/laravel/app/Http/Controllers/Api/SensorTelemetryController.php), [memo IoT](../agent-memory/roles/iot-realtime.md) | Event simulator diproses dari EMQX. Duplikat dan observasi terlambat teruji. Perubahan halangan memperbarui sesi terdampak, menyimpan revisi, dan menyiapkan event untuk UI. |
+| 4. Navigasi pengemudi dan dashboard | Frontend, Backend, IoT dan Realtime | [Web routes](../../backend/laravel/routes/web.php), [memo frontend](../agent-memory/roles/frontend.md) | Pengemudi dapat mengikuti rute dua lantai sampai slot dan melihat pembaruan. Operator dapat login dan memantau status sensor serta riwayat. Reverb teruji sampai browser. |
+| 5. Copilot baca saja | Copilot, Backend, Frontend | [OperationalMemoryController](../../backend/laravel/app/Http/Controllers/Api/OperationalMemoryController.php), [memo copilot](../agent-memory/roles/copilot.md) | Ringkasan terlihat bagi operator yang berwenang. Akses sesi publik teruji dan data sensor lama atau kosong ditangani di UI. |
+| 6. Validasi peta fasilitas | Routing, Backend, IoT dan Realtime | [Rencana migrasi topologi](<../../algorithm/prototypes/single_floor/docs/TOPOLOGY_MIGRATION.md>) | Denah, arah edge, ramp, dimensi slot, dan pemetaan sensor tersedia serta tervalidasi. Simulasi dan alur ujung ke ujung lulus pada peta fasilitas sebelum perangkat fisik diintegrasikan. |
+
+Tahap 2 menyediakan kontrak yang dipakai reroute dan navigasi. Frontend dapat menyiapkan tampilan saat kontrak tersebut sudah disepakati. Pemetaan fasilitas dapat disiapkan sejak awal jika denah dan inventaris sensor sudah tersedia.

@@ -45,7 +45,7 @@ Write-Host ""
 Write-Host "[2/10] Membangun arsitektur direktori IoT..." -ForegroundColor Yellow
 $dirs = @(
     "backend",
-    "algorithm\app",
+    "algorithm\parking_planner",
     "docker\laravel",
     "docker\nginx",
     "docker\python"
@@ -64,18 +64,17 @@ Write-Host "[3/10] Menyiapkan konfigurasi Infrastruktur (docker-compose.yml)..."
 $composePath = Join-Path $ScriptRoot "docker-compose.yml"
 if (-not (Test-Path $composePath)) {
     $composeContent = @'
+name: smartparking-bela
+
 services:
   # 1. RELATIONAL DATABASE
   postgres:
     image: postgres:15-alpine
-    container_name: smartparking-postgres
     environment:
       POSTGRES_USER: root
       POSTGRES_PASSWORD: root
       POSTGRES_DB: smart_parking
       TZ: Asia/Jakarta
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -90,9 +89,6 @@ services:
   # 2. IN-MEMORY CACHE & QUEUE (CRITICAL FOR IOT)
   redis:
     image: redis:7-alpine
-    container_name: smartparking-redis
-    ports:
-      - "6379:6379"
     volumes:
       - redisdata:/data
     networks:
@@ -107,27 +103,33 @@ services:
   # 3. MQTT BROKER (IOT COMMUNICATION)
   emqx:
     image: emqx/emqx:5.3.0
-    container_name: smartparking-emqx
     environment:
       TZ: Asia/Jakarta
     ports:
-      - "1883:1883"       # MQTT TCP
-      - "8083:8083"       # MQTT over WebSocket
-      - "18083:18083"     # Admin Dashboard
+      - "${PARKING_MQTT_BIND:-0.0.0.0}:${PARKING_MQTT_PORT:-1884}:1883"
+      - "127.0.0.1:${PARKING_MQTT_WS_PORT:-8085}:8083"
+      - "127.0.0.1:${PARKING_EMQX_DASHBOARD_PORT:-18084}:18083"
     volumes:
       - emqx_data:/opt/emqx/data
       - emqx_log:/opt/emqx/log
     networks:
       - parking_net
+    healthcheck:
+      test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
 
   # 4. BACKEND API (LARAVEL)
   laravel:
     build:
       context: ./docker/laravel
-    container_name: smartparking-laravel
+    user: "${PARKING_UID:-1000}:${PARKING_GID:-1000}"
     environment:
       TZ: Asia/Jakarta
+      COMPOSER_HOME: /tmp/composer
     volumes:
       - ./backend/laravel:/var/www
     networks:
@@ -142,14 +144,13 @@ services:
   # 5. WEB SERVER (NGINX)
   nginx:
     image: nginx:alpine
-    container_name: smartparking-nginx
     environment:
       TZ: Asia/Jakarta
     ports:
-      - "8000:80"
+      - "127.0.0.1:${PARKING_WEB_PORT:-8100}:80"
     volumes:
-      - ./backend/laravel:/var/www
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./backend/laravel:/var/www:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - parking_net
     depends_on:
@@ -161,13 +162,35 @@ services:
     build:
       context: .
       dockerfile: ./docker/python/Dockerfile
-    container_name: smartparking-algorithm
+    command: ["uvicorn", "parking_planner.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload", "--reload-dir", "/app/parking_planner"]
     environment:
       TZ: Asia/Jakarta
     ports:
-      - "8001:8001"
+      - "127.0.0.1:${PARKING_PLANNER_PORT:-8101}:8001"
     volumes:
-      - ./algorithm:/app
+      - ./algorithm/parking_planner:/app/parking_planner:ro
+    networks:
+      - parking_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mqtt-subscriber:
+    build:
+      context: ./algorithm/worker
+    environment:
+      PARKING_MQTT_HOST: emqx
+      PARKING_MQTT_SITE: ${PARKING_MQTT_SITE:-demo}
+      PARKING_TELEMETRY_URL: http://nginx/api/telemetry/sensors
+      PARKING_TELEMETRY_TOKEN: ${PARKING_TELEMETRY_TOKEN:-}
+    depends_on:
+      emqx:
+        condition: service_healthy
+      nginx:
+        condition: service_started
     networks:
       - parking_net
     restart: unless-stopped
@@ -204,7 +227,7 @@ RUN apk add --no-cache \
     freetype-dev \
     zip \
     libzip-dev \
-    postgresql-dev \
+    libpq-dev \
     bash
 
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
@@ -255,11 +278,27 @@ if (-not (Test-Path $pythonDockerPath)) {
     $pythonDockerContent = @'
 FROM python:3.11-slim
 WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1
 COPY algorithm/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+COPY algorithm/parking_planner/ ./parking_planner/
+CMD ["uvicorn", "parking_planner.main:app", "--host", "0.0.0.0", "--port", "8001"]
 '@
     [System.IO.File]::WriteAllText($pythonDockerPath, $pythonDockerContent, [System.Text.Encoding]::UTF8)
+}
+
+$pythonDockerIgnorePath = Join-Path $ScriptRoot "docker\python\Dockerfile.dockerignore"
+if (-not (Test-Path $pythonDockerIgnorePath)) {
+    $pythonDockerIgnoreContent = @'
+*
+!algorithm/
+!algorithm/requirements.txt
+!algorithm/parking_planner/
+!algorithm/parking_planner/**
+**/__pycache__/
+**/*.py[cod]
+'@
+    [System.IO.File]::WriteAllText($pythonDockerIgnorePath, $pythonDockerIgnoreContent)
 }
 
 $requirementsPath = Join-Path $ScriptRoot "algorithm\requirements.txt"
@@ -273,7 +312,7 @@ redis==5.0.1
     [System.IO.File]::WriteAllText($requirementsPath, $requirementsContent, [System.Text.Encoding]::UTF8)
 }
 
-$mainPyPath = Join-Path $ScriptRoot "algorithm\app\main.py"
+$mainPyPath = Join-Path $ScriptRoot "algorithm\parking_planner\main.py"
 if (-not (Test-Path $mainPyPath)) {
     $mainPyContent = @'
 from fastapi import FastAPI
@@ -283,6 +322,10 @@ app = FastAPI(title="Smart Parking IoT Algorithm Engine")
 @app.get("/")
 def read_root():
     return {"status": "Operational", "module": "A* & Dijkstra Core"}
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 '@
     [System.IO.File]::WriteAllText($mainPyPath, $mainPyContent, [System.Text.Encoding]::UTF8)
 }
@@ -336,61 +379,49 @@ Write-Host ""
 
 # 7. Build Docker
 Write-Host "[7/10] Mengkompilasi arsitektur Container..." -ForegroundColor Yellow
-docker compose up -d --build
+docker compose up -d --build --wait --wait-timeout 120
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] docker compose up gagal." -ForegroundColor Red
     exit 1
 }
 Write-Host ""
 
-# 8. Wait for Healthcheck
-Write-Host "[8/10] Menunggu konfirmasi Healthcheck dari Database dan Cache..." -ForegroundColor Yellow
-$maxRetries = 30
-$count = 0
-$dbReady = $false
-while ($count -lt $maxRetries) {
-    Start-Sleep -Seconds 2
-    $status = docker inspect --format="{{json .State.Health.Status}}" smartparking-postgres 2>$null
-    if ($status -like "*healthy*") {
-        $dbReady = $true
-        break
-    }
-    $count++
-    Write-Host "  Menunggu PostgreSQL siap ($count/$maxRetries)..."
-}
-
-if ($dbReady) {
-    Write-Host "- PostgreSQL dan Redis berstatus HEALTHY." -ForegroundColor Green
-} else {
-    Write-Host "[WARNING] Healthcheck PostgreSQL membutuhkan waktu lebih lama. Melanjutkan ke migrasi..." -ForegroundColor Yellow
-}
+# 8. Service status
+Write-Host "[8/10] Memeriksa status layanan Docker..." -ForegroundColor Yellow
+docker compose ps
+if ($LASTEXITCODE -ne 0) { exit 1 }
 Write-Host ""
 
-# 9. Migrasi Database
-Write-Host "[9/10] Menjalankan Migrasi Database..." -ForegroundColor Yellow
-docker compose exec -T laravel chmod -R 777 storage bootstrap/cache
-docker compose exec -T laravel php artisan key:generate --force
-docker compose exec -T laravel php artisan migrate --force
+# 9. Dependensi dan migrasi
+Write-Host "[9/10] Memasang dependensi Laravel dan menjalankan migrasi..." -ForegroundColor Yellow
+docker compose exec -T laravel composer install --no-interaction
+if ($LASTEXITCODE -ne 0) { exit 1 }
+if (-not (Select-String -Quiet -Path $envPath -Pattern '^APP_KEY=\s*\S+')) {
+    docker compose exec -T laravel php artisan key:generate
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+}
+docker compose exec -T laravel php artisan migrate
+if ($LASTEXITCODE -ne 0) { exit 1 }
 Write-Host "- Database structure siap." -ForegroundColor Green
 Write-Host ""
 
 # 10. Selesai
 Write-Host "[10/10] ENVIRONMENT IOT BERHASIL DIBANGUN!" -ForegroundColor Green
 Write-Host "========================================================" -ForegroundColor Green
-Write-Host " STATUS INFRASTRUKTUR (ALL GREEN):" -ForegroundColor Green
+Write-Host " PORT INFRASTRUKTUR LOKAL:" -ForegroundColor Green
 Write-Host "========================================================" -ForegroundColor Green
 Write-Host "[API Layer]"
-Write-Host "Backend (Laravel)   : http://localhost:8000"
-Write-Host "Algorithm (Python)  : http://localhost:8001"
+Write-Host "Backend (Laravel)   : http://localhost:8100"
+Write-Host "Algorithm (Python)  : http://localhost:8101/health"
 Write-Host ""
 Write-Host "[Data Layer]"
-Write-Host "PostgreSQL          : localhost:5432 (root/root/smart_parking)"
-Write-Host "Redis Cache/Queue   : localhost:6379"
+Write-Host "PostgreSQL          : postgres:5432 (jaringan Compose)"
+Write-Host "Redis Cache/Queue   : redis:6379 (jaringan Compose)"
 Write-Host ""
 Write-Host "[IoT Message Broker]"
-Write-Host "EMQX Dashboard      : http://localhost:18083 (admin/public)"
-Write-Host "MQTT TCP Port       : localhost:1883"
-Write-Host "MQTT WebSockets     : localhost:8083"
+Write-Host "EMQX Dashboard      : http://localhost:18084"
+Write-Host "MQTT TCP Port       : localhost:1884"
+Write-Host "MQTT WebSockets     : ws://localhost:8085/mqtt"
 Write-Host "========================================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "* Tekan Enter untuk menutup jendela ini..." -ForegroundColor Cyan
