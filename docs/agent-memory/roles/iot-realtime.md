@@ -1,5 +1,7 @@
 # IoT dan realtime
 
+Repo menyertakan [program Arduino sensor ultrasonik](../../../arduino/program_sensor_ultrasonik/program_sensor_ultrasonik.ino) dari commit GitHub `161f170`. Sinkronisasi `main` belum mencakup pengujian firmware pada perangkat.
+
 ## Subscriber dan ingest
 
 EMQX di [Compose](../../../docker-compose.yml) meneruskan topik

@@ -1,5 +1,10 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-14 · Sinkronisasi main dengan GitHub
+
+- Menggabungkan pembaruan lokal `6446fc2` dan program sensor ultrasonik dari GitHub `161f170`. Konflik Dockerfile Python diselesaikan dengan memakai konfigurasi lokal yang menjalankan `parking_planner.main:app`.
+- `make check` lulus lima tes routing dan validasi Compose setelah konflik diselesaikan. Verifikasi ini belum mencakup build image atau pengujian firmware pada perangkat.
+
 ## 2026-12-14 · Reload Dinamis Broker & Topik pada `mqtt-subscriber`
 
 - Menambahkan endpoint `GET /api/system/mqtt-config` pada [SystemCheckController.php](../../backend/laravel/app/Http/Controllers/Api/SystemCheckController.php) dan [routes/api.php](../../backend/laravel/routes/api.php) yang menyajikan `mqtt_host`, `mqtt_port`, `mqtt_site`, `mqtt_topic_prefix`, dan pola `topic` langsung dari `system_settings` (dilindungi `X-Parking-Telemetry-Token` bila dikonfigurasi).

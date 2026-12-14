@@ -8,6 +8,8 @@ Ikuti [panduan pengembangan](../../development/README.md) untuk startup dan seed
 
 Image FastAPI membawa source `algorithm/parking_planner/`. Compose memasang folder itu saja dalam mode baca dan mengaktifkan reload untuk pengembangan. Daftar file yang boleh masuk konteks build ada di [Dockerfile.dockerignore](../../../docker/python/Dockerfile.dockerignore).
 
+[Dockerfile planner](../../../docker/python/Dockerfile) menjalankan `parking_planner.main:app` dan dipakai saat menggabungkan perubahan program sensor ultrasonik ke `main`. [Hasil verifikasi](../LOG.md#2026-12-14--sinkronisasi-main-dengan-github)
+
 Jika layanan Compose yang sesuai sudah berjalan dan sehat, `make -o up dev` menjalankan instalasi dependensi, pembuatan kunci bila kosong, migrasi, dan aset tanpa memanggil target `up`. Ini jalur yang diverifikasi pada SP-02 dengan container PHP yang sudah tersedia. [Bukti SP-02](../LOG.md#2026-12-13--sp-02-fondasi-laravel-dan-postgresql)
 
 ## Verifikasi
