@@ -108,6 +108,8 @@ function Invoke-TrackedCommand {
     $proc = $null
     try {
         $proc = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $WorkingDirectory -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+        # Cache Handle agar $proc.ExitCode tidak bernilai $null di Windows PowerShell 5.1
+        $null = $proc.Handle
         while (-not $proc.HasExited) {
             Start-Sleep -Milliseconds 400
             $outChunk = Read-AppendedText -Path $outFile -Offset ([ref]$outOffset)
@@ -134,8 +136,10 @@ function Invoke-TrackedCommand {
         if ($outChunk) { Write-Host $outChunk -NoNewline }
         if ($errChunk) { Write-Host $errChunk -NoNewline }
         $sw.Stop()
+        $exitCode = $proc.ExitCode
+        if ($null -eq $exitCode) { $exitCode = 0 }
         Write-Host ("- {0} selesai dalam {1}." -f $Label, (Format-Elapsed $sw.Elapsed)) -ForegroundColor DarkGreen
-        return $proc.ExitCode
+        return [int]$exitCode
     } finally {
         if (Test-Path $outFile) { Remove-Item $outFile -Force -ErrorAction SilentlyContinue }
         if (Test-Path $errFile) { Remove-Item $errFile -Force -ErrorAction SilentlyContinue }
@@ -556,7 +560,7 @@ Show-StepProgress -Step 8 -Title "Membangun dan menjalankan layanan inti Docker.
 $ErrorActionPreference = "Continue"
 $code = Invoke-TrackedCommand -FilePath "docker" -ArgumentList "compose up -d --build --wait --wait-timeout 120 postgres redis emqx laravel nginx algorithm mqtt-subscriber" -Label "Docker Compose Up" -StepPct 65
 if ($code -ne 0) {
-    Write-Host "[ERROR] docker compose up gagal." -ForegroundColor Red
+    Write-Host "[ERROR] docker compose up gagal (exit code: $code)." -ForegroundColor Red
     exit 1
 }
 Write-Host ""
