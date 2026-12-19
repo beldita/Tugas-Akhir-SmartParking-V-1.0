@@ -592,11 +592,38 @@ $slotCountRaw = ($slotCountScript | docker compose exec -T laravel php 2>$null) 
 $slotCount = $slotCountRaw.Trim()
 if ($slotCount -eq "0") {
     Write-Host "- Database slot masih kosong. Menjalankan RealTwoFloorGarageSeeder (L1 A-H, L2 I-P, 32 sensor)..." -ForegroundColor Cyan
-    docker compose exec -T laravel php artisan db:seed --class=RealTwoFloorGarageSeeder --force
-    if ($LASTEXITCODE -ne 0) { exit 1 }
+    $code = Invoke-TrackedCommand -FilePath "docker" -ArgumentList "compose exec -T laravel php artisan db:seed --class=RealTwoFloorGarageSeeder --force" -Label "Seed Topologi 2 Lantai" -StepPct 78
+    if ($code -ne 0) { exit 1 }
     Write-Host "- Seeder topologi 2 lantai selesai." -ForegroundColor Green
 } else {
     Write-Host "- Topologi sudah terisi ($slotCount slot). Melewati seeder agar data tidak tertimpa." -ForegroundColor DarkGray
+}
+
+# Buat akun staff/operator default otomatis jika tabel users masih kosong
+$operatorSeedScript = @'
+<?php
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (App\Models\User::count() === 0) {
+    App\Models\User::create([
+        'name' => 'Operator Smart Parking',
+        'email' => 'operator@smartparking.local',
+        'password' => Illuminate\Support\Facades\Hash::make('password123'),
+        'email_verified_at' => now(),
+    ]);
+    echo 'CREATED';
+} else {
+    echo 'EXISTS:' . App\Models\User::count();
+}
+'@
+$opSeedResult = (($operatorSeedScript | docker compose exec -T laravel php 2>$null) -join "").Trim()
+if ($opSeedResult -eq "CREATED") {
+    Write-Host "- Akun operator default dibuat: operator@smartparking.local / password123" -ForegroundColor Green
+} elseif ($opSeedResult -like "EXISTS:*") {
+    Write-Host "- Akun operator sudah ada ($opSeedResult). Melewati pembuatan akun default." -ForegroundColor DarkGray
+} else {
+    Write-Host "[WARNING] Tidak dapat memverifikasi akun operator ($opSeedResult)." -ForegroundColor Yellow
 }
 
 # Jalankan queue-worker setelah vendor/, .env, dan migrasi siap
@@ -669,6 +696,7 @@ Write-Host "[Web & API]"
 Write-Host "Halaman Pengemudi   : $webUrl/"
 Write-Host "Simulasi / Preview  : $webUrl/preview"
 Write-Host "Panel Operator      : $webUrl/operator"
+Write-Host "Login Operator      : operator@smartparking.local / password123 (default baru)"
 Write-Host "Algorithm Health    : $plannerUrl"
 Write-Host ""
 Write-Host "[Data Layer (Internal Docker)]"
