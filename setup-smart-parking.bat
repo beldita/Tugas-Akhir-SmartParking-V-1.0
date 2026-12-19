@@ -19,8 +19,11 @@ exit /b 0
 # PowerShell Script starts here
 $ErrorActionPreference = "Stop"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
-$ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not $ScriptRoot) { $ScriptRoot = (Get-Location).Path }
+if ($MyInvocation.MyCommand.Path) {
+    $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+} else {
+    $ScriptRoot = (Get-Location).Path
+}
 Set-Location $ScriptRoot
 
 function Read-DotEnvValue {
@@ -40,18 +43,20 @@ function Read-DotEnvValue {
 }
 
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "   SMART PARKING IOT — WINDOWS ONE-CLICK SETUP" -ForegroundColor Cyan
+Write-Host "   SMART PARKING IOT - WINDOWS ONE-CLICK SETUP" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host ""
 
 # 1. Cek Docker Desktop & Compose
 Write-Host "[1/11] Memeriksa Docker Engine & Docker Compose..." -ForegroundColor Yellow
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 try {
-    $null = docker info 2>&1
+    docker info >$null 2>$null
     if ($LASTEXITCODE -ne 0) {
         throw "Docker belum berjalan."
     }
-    $null = docker compose version 2>&1
+    docker compose version >$null 2>$null
     if ($LASTEXITCODE -ne 0) {
         throw "Docker Compose v2 tidak ditemukan."
     }
@@ -59,6 +64,8 @@ try {
 } catch {
     Write-Host "[ERROR] Docker belum berjalan atau Docker Compose tidak tersedia. Silakan jalankan Docker Desktop terlebih dahulu!" -ForegroundColor Red
     exit 1
+} finally {
+    $ErrorActionPreference = $prevEap
 }
 Write-Host ""
 
@@ -427,18 +434,18 @@ if (Test-Path $envPath) {
 }
 Write-Host ""
 
-# 8. Build & Jalankan Container Docker
-Write-Host "[8/11] Membangun dan menjalankan layanan Docker..." -ForegroundColor Yellow
-docker compose up -d --build --wait --wait-timeout 120
+# 8. Build & Jalankan Layanan Inti Docker (tanpa queue-worker dulu agar tidak crash sebelum composer install)
+Write-Host "[8/11] Membangun dan menjalankan layanan inti Docker..." -ForegroundColor Yellow
+$ErrorActionPreference = "Continue"
+docker compose up -d --build --wait --wait-timeout 120 postgres redis emqx laravel nginx algorithm mqtt-subscriber
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] docker compose up gagal." -ForegroundColor Red
     exit 1
 }
-docker compose ps
 Write-Host ""
 
-# 9. Dependensi PHP, APP_KEY, Migrasi & Seeder Topologi 2 Lantai
-Write-Host "[9/11] Memasang dependensi Laravel, migrasi, dan seeder topologi..." -ForegroundColor Yellow
+# 9. Dependensi PHP, APP_KEY, Migrasi, Seeder Topologi 2 Lantai & Queue Worker
+Write-Host "[9/11] Memasang dependensi Laravel, migrasi, seeder topologi, dan queue-worker..." -ForegroundColor Yellow
 docker compose exec -T laravel composer install --no-interaction
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
@@ -469,13 +476,20 @@ if ($slotCount -eq "0") {
     Write-Host "- Topologi sudah terisi ($slotCount slot). Melewati seeder agar data tidak tertimpa." -ForegroundColor DarkGray
 }
 
-# Restart queue-worker agar memuat vendor/autoload.php & .env terbaru pada fresh clone
-docker compose restart queue-worker | Out-Null
+# Jalankan queue-worker setelah vendor/, .env, dan migrasi siap
+docker compose up -d --build --wait --wait-timeout 60 queue-worker
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] Gagal menjalankan queue-worker." -ForegroundColor Red
+    exit 1
+}
+docker compose ps
 Write-Host "- Backend, database, dan queue-worker siap." -ForegroundColor Green
+$ErrorActionPreference = "Stop"
 Write-Host ""
 
 # 10. Build Aset Frontend (Vite / Tailwind / JS)
 Write-Host "[10/11] Membangun aset frontend (Vite & Tailwind)..." -ForegroundColor Yellow
+$ErrorActionPreference = "Continue"
 $npmCmd = Get-Command npm -ErrorAction SilentlyContinue
 if ($npmCmd) {
     Write-Host "- Menggunakan Node.js / npm lokal..." -ForegroundColor Cyan
@@ -500,6 +514,7 @@ if ($npmCmd) {
         exit 1
     }
 }
+$ErrorActionPreference = "Stop"
 Write-Host "- Aset frontend berhasil dibangun (backend\laravel\public\build)." -ForegroundColor Green
 Write-Host ""
 
