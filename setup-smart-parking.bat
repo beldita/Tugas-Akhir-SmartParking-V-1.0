@@ -42,13 +42,113 @@ function Read-DotEnvValue {
     return $DefaultValue
 }
 
+$TotalSteps = 11
+$SetupStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
+function Format-Elapsed {
+    param([TimeSpan]$Span)
+    if ($Span.TotalMinutes -ge 1) {
+        return ("{0}m {1:00}d" -f [int][math]::Floor($Span.TotalMinutes), $Span.Seconds)
+    }
+    return ("{0}d" -f [int][math]::Floor($Span.TotalSeconds))
+}
+
+function Show-StepProgress {
+    param(
+        [int]$Step,
+        [string]$Title
+    )
+    $pct = [int][math]::Floor((($Step - 1) / $TotalSteps) * 100)
+    $filled = [int][math]::Floor($pct / 5)
+    $empty = 20 - $filled
+    $bar = ("#" * $filled) + ("-" * $empty)
+    Write-Progress -Activity "Smart Parking IoT Setup" -Status "[$Step/$TotalSteps] $Title" -PercentComplete $pct
+    try { $Host.UI.RawUI.WindowTitle = "Smart Parking Setup ($pct%) - [$Step/$TotalSteps] $Title" } catch {}
+    Write-Host ("[{0}] {1,3}% | [{2}/{3}] {4}" -f $bar, $pct, $Step, $TotalSteps, $Title) -ForegroundColor Yellow
+}
+
+function Read-AppendedText {
+    param(
+        [string]$Path,
+        [ref]$Offset
+    )
+    if (-not (Test-Path $Path)) { return "" }
+    $fs = $null
+    try {
+        $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        if ($fs.Length -le $Offset.Value) { return "" }
+        $null = $fs.Seek($Offset.Value, [System.IO.SeekOrigin]::Begin)
+        $len = [int]($fs.Length - $Offset.Value)
+        $buf = New-Object byte[] $len
+        $read = $fs.Read($buf, 0, $len)
+        $Offset.Value += $read
+        return [System.Text.Encoding]::UTF8.GetString($buf, 0, $read)
+    } catch {
+        return ""
+    } finally {
+        if ($fs) { $fs.Dispose() }
+    }
+}
+
+function Invoke-TrackedCommand {
+    param(
+        [string]$FilePath,
+        [string]$ArgumentList,
+        [string]$Label,
+        [int]$StepPct,
+        [string]$WorkingDirectory = $ScriptRoot,
+        [int]$HeartbeatSeconds = 10
+    )
+    $outFile = Join-Path $env:TEMP ("sp_out_" + [Guid]::NewGuid().ToString("N") + ".log")
+    $errFile = Join-Path $env:TEMP ("sp_err_" + [Guid]::NewGuid().ToString("N") + ".log")
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $outOffset = [long]0
+    $errOffset = [long]0
+    $lastActivity = Get-Date
+    $proc = $null
+    try {
+        $proc = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $WorkingDirectory -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+        while (-not $proc.HasExited) {
+            Start-Sleep -Milliseconds 400
+            $outChunk = Read-AppendedText -Path $outFile -Offset ([ref]$outOffset)
+            $errChunk = Read-AppendedText -Path $errFile -Offset ([ref]$errOffset)
+            if ($outChunk) {
+                Write-Host $outChunk -NoNewline
+                $lastActivity = Get-Date
+            }
+            if ($errChunk) {
+                Write-Host $errChunk -NoNewline
+                $lastActivity = Get-Date
+            }
+            $elapsedStr = Format-Elapsed $sw.Elapsed
+            Write-Progress -Activity "Smart Parking IoT Setup" -Status "$Label (berjalan $elapsedStr)" -PercentComplete $StepPct
+            try { $Host.UI.RawUI.WindowTitle = "Smart Parking Setup ($StepPct%) - $Label [$elapsedStr]" } catch {}
+            if (((Get-Date) - $lastActivity).TotalSeconds -ge $HeartbeatSeconds) {
+                Write-Host ("   ... [{0}] masih berjalan ({1}, PID {2}) - tidak stuck, sedang memproses..." -f $Label, $elapsedStr, $proc.Id) -ForegroundColor DarkCyan
+                $lastActivity = Get-Date
+            }
+        }
+        $proc.WaitForExit()
+        $outChunk = Read-AppendedText -Path $outFile -Offset ([ref]$outOffset)
+        $errChunk = Read-AppendedText -Path $errFile -Offset ([ref]$errOffset)
+        if ($outChunk) { Write-Host $outChunk -NoNewline }
+        if ($errChunk) { Write-Host $errChunk -NoNewline }
+        $sw.Stop()
+        Write-Host ("- {0} selesai dalam {1}." -f $Label, (Format-Elapsed $sw.Elapsed)) -ForegroundColor DarkGreen
+        return $proc.ExitCode
+    } finally {
+        if (Test-Path $outFile) { Remove-Item $outFile -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $errFile) { Remove-Item $errFile -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host "   SMART PARKING IOT - WINDOWS ONE-CLICK SETUP" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host ""
 
 # 1. Cek Docker Desktop & Compose
-Write-Host "[1/11] Memeriksa Docker Engine & Docker Compose..." -ForegroundColor Yellow
+Show-StepProgress -Step 1 -Title "Memeriksa Docker Engine & Docker Compose..."
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
 try {
@@ -70,7 +170,7 @@ try {
 Write-Host ""
 
 # 2. Arsitektur Direktori
-Write-Host "[2/11] Memastikan struktur direktori proyek..." -ForegroundColor Yellow
+Show-StepProgress -Step 2 -Title "Memastikan struktur direktori proyek..."
 $dirs = @(
     "backend",
     "algorithm\parking_planner",
@@ -89,7 +189,7 @@ Write-Host "- Direktori siap." -ForegroundColor Green
 Write-Host ""
 
 # 3. Root .env untuk Docker Compose
-Write-Host "[3/11] Menyiapkan konfigurasi root (.env)..." -ForegroundColor Yellow
+Show-StepProgress -Step 3 -Title "Menyiapkan konfigurasi root (.env)..."
 $rootEnvPath = Join-Path $ScriptRoot ".env"
 $rootEnvExamplePath = Join-Path $ScriptRoot ".env.example"
 if (-not (Test-Path $rootEnvPath)) {
@@ -131,7 +231,7 @@ $emqxPort    = Read-DotEnvValue $rootEnvPath "PARKING_EMQX_DASHBOARD_PORT" "1808
 Write-Host ""
 
 # 4. Konfigurasi Docker Compose (fallback jika file belum ada)
-Write-Host "[4/11] Menyiapkan konfigurasi Infrastruktur (docker-compose.yml)..." -ForegroundColor Yellow
+Show-StepProgress -Step 4 -Title "Menyiapkan konfigurasi Infrastruktur (docker-compose.yml)..."
 $composePath = Join-Path $ScriptRoot "docker-compose.yml"
 if (-not (Test-Path $composePath)) {
     $composeContent = @'
@@ -306,7 +406,7 @@ volumes:
 Write-Host ""
 
 # 5. Dockerfiles & Configs (fallback jika belum ada)
-Write-Host "[5/11] Memeriksa Dockerfiles & konfigurasi layanan..." -ForegroundColor Yellow
+Show-StepProgress -Step 5 -Title "Memeriksa Dockerfiles & konfigurasi layanan..."
 
 $laravelDockerPath = Join-Path $ScriptRoot "docker\laravel\Dockerfile"
 if (-not (Test-Path $laravelDockerPath)) {
@@ -398,7 +498,7 @@ Write-Host "- Konfigurasi Dockerfiles siap." -ForegroundColor Green
 Write-Host ""
 
 # 6. Inisialisasi Backend Framework (Laravel 12)
-Write-Host "[6/11] Memeriksa source code Backend (Laravel 12)..." -ForegroundColor Yellow
+Show-StepProgress -Step 6 -Title "Memeriksa source code Backend (Laravel 12)..."
 $laravelDir = Join-Path $ScriptRoot "backend\laravel"
 $artisanPath = Join-Path $laravelDir "artisan"
 if (Test-Path $artisanPath) {
@@ -416,7 +516,7 @@ if (Test-Path $artisanPath) {
 Write-Host ""
 
 # 7. Konfigurasi .env Laravel
-Write-Host "[7/11] Menyiapkan backend\laravel\.env..." -ForegroundColor Yellow
+Show-StepProgress -Step 7 -Title "Menyiapkan backend\laravel\.env..."
 $envPath = Join-Path $laravelDir ".env"
 $envExamplePath = Join-Path $laravelDir ".env.example"
 $createdLaravelEnv = $false
@@ -452,20 +552,21 @@ if (Test-Path $envPath) {
 Write-Host ""
 
 # 8. Build & Jalankan Layanan Inti Docker (tanpa queue-worker dulu agar tidak crash sebelum composer install)
-Write-Host "[8/11] Membangun dan menjalankan layanan inti Docker..." -ForegroundColor Yellow
+Show-StepProgress -Step 8 -Title "Membangun dan menjalankan layanan inti Docker..."
 $ErrorActionPreference = "Continue"
-docker compose up -d --build --wait --wait-timeout 120 postgres redis emqx laravel nginx algorithm mqtt-subscriber
-if ($LASTEXITCODE -ne 0) {
+$code = Invoke-TrackedCommand -FilePath "docker" -ArgumentList "compose up -d --build --wait --wait-timeout 120 postgres redis emqx laravel nginx algorithm mqtt-subscriber" -Label "Docker Compose Up" -StepPct 65
+if ($code -ne 0) {
     Write-Host "[ERROR] docker compose up gagal." -ForegroundColor Red
     exit 1
 }
 Write-Host ""
 
 # 9. Dependensi PHP, APP_KEY, Migrasi, Seeder Topologi 2 Lantai & Queue Worker
-Write-Host "[9/11] Memasang dependensi Laravel, migrasi, seeder topologi, dan queue-worker..." -ForegroundColor Yellow
+Show-StepProgress -Step 9 -Title "Memasang dependensi Laravel, migrasi, seeder topologi, dan queue-worker..."
 docker compose exec -T -u 0:0 laravel sh -c "chmod -R 777 storage bootstrap/cache 2>/dev/null || true"
-docker compose exec -T -u 0:0 -e COMPOSER_ALLOW_SUPERUSER=1 laravel composer install --no-interaction
-if ($LASTEXITCODE -ne 0) { exit 1 }
+Write-Host "- Info: Tahap Composer (terutama autoload) di Docker Windows bisa memakan 1-3 menit. Indikator aktif muncul tiap 10 detik." -ForegroundColor DarkGray
+$code = Invoke-TrackedCommand -FilePath "docker" -ArgumentList "compose exec -T -u 0:0 -e COMPOSER_ALLOW_SUPERUSER=1 laravel composer install --no-interaction" -Label "Composer Install" -StepPct 75
+if ($code -ne 0) { exit 1 }
 
 if (-not (Select-String -Quiet -Path $envPath -Pattern '^APP_KEY=\s*\S+')) {
     docker compose exec -T laravel php artisan key:generate --force
@@ -495,8 +596,8 @@ if ($slotCount -eq "0") {
 }
 
 # Jalankan queue-worker setelah vendor/, .env, dan migrasi siap
-docker compose up -d --build --wait --wait-timeout 60 queue-worker
-if ($LASTEXITCODE -ne 0) {
+$code = Invoke-TrackedCommand -FilePath "docker" -ArgumentList "compose up -d --build --wait --wait-timeout 60 queue-worker" -Label "Start Queue Worker" -StepPct 80
+if ($code -ne 0) {
     Write-Host "[ERROR] Gagal menjalankan queue-worker." -ForegroundColor Red
     exit 1
 }
@@ -506,28 +607,24 @@ $ErrorActionPreference = "Stop"
 Write-Host ""
 
 # 10. Build Aset Frontend (Vite / Tailwind / JS)
-Write-Host "[10/11] Membangun aset frontend (Vite & Tailwind)..." -ForegroundColor Yellow
+Show-StepProgress -Step 10 -Title "Membangun aset frontend (Vite & Tailwind)..."
 $ErrorActionPreference = "Continue"
 $npmCmd = Get-Command npm -ErrorAction SilentlyContinue
 if ($npmCmd) {
     Write-Host "- Menggunakan Node.js / npm lokal..." -ForegroundColor Cyan
-    Push-Location $laravelDir
-    try {
-        if (Test-Path (Join-Path $laravelDir "package-lock.json")) {
-            npm ci
-        } else {
-            npm install --no-package-lock
-        }
-        if ($LASTEXITCODE -ne 0) { exit 1 }
-        npm run build
-        if ($LASTEXITCODE -ne 0) { exit 1 }
-    } finally {
-        Pop-Location
+    if (Test-Path (Join-Path $laravelDir "package-lock.json")) {
+        $code = Invoke-TrackedCommand -FilePath "cmd.exe" -ArgumentList "/c npm ci" -Label "NPM Install" -StepPct 86 -WorkingDirectory $laravelDir
+    } else {
+        $code = Invoke-TrackedCommand -FilePath "cmd.exe" -ArgumentList "/c npm install --no-package-lock" -Label "NPM Install" -StepPct 86 -WorkingDirectory $laravelDir
     }
+    if ($code -ne 0) { exit 1 }
+    $code = Invoke-TrackedCommand -FilePath "cmd.exe" -ArgumentList "/c npm run build" -Label "Vite Build" -StepPct 90 -WorkingDirectory $laravelDir
+    if ($code -ne 0) { exit 1 }
 } else {
     Write-Host "- npm lokal tidak ditemukan. Membangun aset via Docker (node:20-alpine)..." -ForegroundColor Cyan
-    docker run --rm -v "${laravelDir}:/app" -w /app node:20-alpine sh -c "if [ -f package-lock.json ]; then npm ci; else npm install --no-package-lock; fi && npm run build"
-    if ($LASTEXITCODE -ne 0) {
+    $dockerNpmArgs = "run --rm -v `"${laravelDir}:/app`" -w /app node:20-alpine sh -c `"if [ -f package-lock.json ]; then npm ci; else npm install --no-package-lock; fi && npm run build`""
+    $code = Invoke-TrackedCommand -FilePath "docker" -ArgumentList $dockerNpmArgs -Label "Vite Build (Docker)" -StepPct 88
+    if ($code -ne 0) {
         Write-Host "[ERROR] Gagal membangun aset frontend via Docker." -ForegroundColor Red
         exit 1
     }
@@ -537,7 +634,7 @@ Write-Host "- Aset frontend berhasil dibangun (backend\laravel\public\build)." -
 Write-Host ""
 
 # 11. Smoke Test & Ringkasan
-Write-Host "[11/11] Memverifikasi layanan (Smoke Test)..." -ForegroundColor Yellow
+Show-StepProgress -Step 11 -Title "Memverifikasi layanan (Smoke Test)..."
 $webUrl = "http://localhost:${webPort}"
 $plannerUrl = "http://localhost:${plannerPort}/health"
 
@@ -555,7 +652,12 @@ try {
     Write-Host "[WARNING] Algorithm FastAPI belum merespons di $plannerUrl. Cek 'docker compose logs algorithm'." -ForegroundColor Yellow
 }
 
+$SetupStopwatch.Stop()
+Write-Progress -Activity "Smart Parking IoT Setup" -Status "Selesai" -PercentComplete 100 -Completed
+try { $Host.UI.RawUI.WindowTitle = "Smart Parking Setup (100%) - Selesai" } catch {}
+
 Write-Host ""
+Write-Host ("[####################] 100% | Setup selesai dalam {0}!" -f (Format-Elapsed $SetupStopwatch.Elapsed)) -ForegroundColor Green
 Write-Host "========================================================" -ForegroundColor Green
 Write-Host "   SMART PARKING IOT BERHASIL DISIAPKAN!" -ForegroundColor Green
 Write-Host "========================================================" -ForegroundColor Green
