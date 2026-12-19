@@ -34,6 +34,20 @@ setup-smart-parking.bat
 
 Atau cukup klik dua kali `setup-smart-parking.bat` di File Explorer. Skrip otomatis menyalin `.env`, membangun container (termasuk `queue-worker`), memasang dependensi Composer, membuat `APP_KEY`, menjalankan migrasi + `RealTwoFloorGarageSeeder` (jika database slot masih kosong), membangun aset Vite, dan melakukan smoke test.
 
+Untuk operasional harian di Windows (pengganti `Makefile`), gunakan `smart-parking.bat`:
+
+```bat
+smart-parking.bat start       :: nyalakan container (build)
+smart-parking.bat up          :: nyalakan container tanpa rebuild
+smart-parking.bat stop        :: matikan container
+smart-parking.bat status      :: cek status container
+smart-parking.bat logs        :: lihat log container
+smart-parking.bat smoke       :: cek Web (:8100) & Planner (:8101)
+smart-parking.bat seed-garage :: isi ulang topologi 2 lantai
+smart-parking.bat assets      :: build aset Vite
+smart-parking.bat backup-db   :: backup PostgreSQL ke backups\
+```
+
 ## 2. Scale-Up (Beban Tinggi)
 
 - **Queue Worker (pemroses reroute & antrean `parking`)**:
