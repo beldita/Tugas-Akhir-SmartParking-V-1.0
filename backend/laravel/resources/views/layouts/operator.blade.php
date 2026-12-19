@@ -80,7 +80,7 @@
                         <svg class="h-[18px] w-[18px] shrink-0 {{ request()->routeIs('operator.sensors-health') ? 'text-[#5664d2]' : 'text-[#8590a5]' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2"/>
                         </svg>
-                        <span>Sensor Health</span>
+                        <span>Sensor &amp; LED</span>
                     </a>
 
                     <a href="{{ route('operator.settings') }}"

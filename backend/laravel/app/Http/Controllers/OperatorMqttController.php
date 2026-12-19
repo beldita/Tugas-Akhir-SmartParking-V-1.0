@@ -55,12 +55,19 @@ class OperatorMqttController extends Controller
                 'parking_slots.code as slot_code',
             ]);
 
+        $slots = DB::table('parking_slots')
+            ->orderBy('code')
+            ->get(['code', 'slot_type', 'status']);
+
         $topicPattern = "{$settings['mqtt_topic_prefix']}/{$settings['mqtt_site']}/sensors/+/telemetry";
+        $ledTopicPattern = "{$settings['mqtt_topic_prefix']}/{$settings['mqtt_site']}/leds/+/command";
 
         return view('operator.mqtt', [
             'settings' => $settings,
             'topicPattern' => $topicPattern,
+            'ledTopicPattern' => $ledTopicPattern,
             'sensors' => $sensors,
+            'slots' => $slots,
         ]);
     }
 

@@ -30,11 +30,14 @@ Route::middleware('auth')->prefix('operator')->name('operator.')->group(function
     Route::put('/settings', [OperatorSettingsController::class, 'update'])->name('settings.update');
     Route::get('/sensors-health', [OperatorSensorHealthController::class, 'index'])->name('sensors-health');
     Route::get('/sensors-health/data', [OperatorSensorHealthController::class, 'data'])->name('sensors-health.data');
+    Route::put('/sensors-health/led-config', [OperatorSensorHealthController::class, 'saveLedConfig'])->name('sensors-health.led-config');
     Route::get('/profile', [OperatorProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [OperatorProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [OperatorProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/settings/slot-types', [OperatorSettingsController::class, 'storeSlotType'])->name('settings.slot-types.store');
+    Route::put('/settings/slot-types/{code}', [OperatorSettingsController::class, 'updateSlotType'])->name('settings.slot-types.update');
     Route::delete('/settings/slot-types/{code}', [OperatorSettingsController::class, 'deleteSlotType'])->name('settings.slot-types.delete');
+    Route::post('/settings/reset-defaults', [OperatorSettingsController::class, 'resetDefaults'])->name('settings.reset-defaults');
 
     Route::post('/floors', [OperatorDashboardController::class, 'storeFloor'])->name('floors.store');
     Route::put('/floors/{floor}', [OperatorDashboardController::class, 'updateFloor'])->whereUuid('floor')->name('floors.update');

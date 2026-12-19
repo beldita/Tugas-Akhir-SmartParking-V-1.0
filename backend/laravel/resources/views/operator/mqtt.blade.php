@@ -94,10 +94,16 @@
                         </div>
                     </div>
 
-                    <div class="rounded-lg border border-[#eff2f7] bg-[#f8f9fa] p-3 text-xs text-[#505d69]">
-                        <span class="font-bold text-[#343a40]">Topik Subscribe Aktif:</span>
-                        <code class="ml-1.5 rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-[#5664d2] ring-1 ring-[#eff2f7]">{{ $topicPattern }}</code>
-                        <p class="mt-1.5 text-[11px] text-[#74788d]">
+                    <div class="rounded-lg border border-[#eff2f7] bg-[#f8f9fa] p-3 text-xs text-[#505d69] space-y-1.5">
+                        <div>
+                            <span class="font-bold text-[#343a40]">Topik Subscribe Sensor:</span>
+                            <code class="ml-1.5 rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-[#5664d2] ring-1 ring-[#eff2f7]">{{ $topicPattern }}</code>
+                        </div>
+                        <div>
+                            <span class="font-bold text-[#343a40]">Topik Command LED (Dinamis):</span>
+                            <code class="ml-1.5 rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0f7a5a] ring-1 ring-[#eff2f7]">{{ $ledTopicPattern }}</code>
+                        </div>
+                        <p class="pt-0.5 text-[11px] text-[#74788d]">
                             Catatan: token autentikasi telemetri diatur aman melalui variabel environment <code class="rounded bg-white px-1">PARKING_TELEMETRY_TOKEN</code> pada server.
                         </p>
                     </div>
@@ -129,9 +135,57 @@
                         <p class="font-bold text-[#343a40]">3. LDR Slot Parkir (<code>LDR-A..P</code>)</p>
                         <pre class="mt-1 overflow-x-auto rounded-lg bg-slate-950 p-3 text-[11px] text-amber-300">{"event_id":"uuid","source":"esp32-slot","status":"OCCUPIED","observed_at":"2026-12-13T03:30:10Z"}</pre>
                     </div>
+                    <div>
+                        <p class="font-bold text-[#343a40]">4. LED Indikator Slot (HTTP API &amp; MQTT)</p>
+                        <pre class="mt-1 overflow-x-auto rounded-lg bg-slate-950 p-3 text-[11px] text-teal-300">GET  /api/leds/slots
+POST /api/leds/slots/{SLOT}/command
+{"color":"GREEN|AMBER|RED|OFF|AUTO","blink":false}</pre>
+                    </div>
                 </div>
             </section>
         </div>
+
+        {{-- Dynamic LED Indicator Topic & HTTP Endpoint Table (auto-synced with parking_slots) --}}
+        <section class="rounded-xl bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#eff2f7] pb-3">
+                <div>
+                    <h2 class="text-[15px] font-bold text-[#343a40]">Daftar Topik MQTT &amp; Endpoint HTTP per LED Slot (Dinamis)</h2>
+                    <p class="text-xs text-[#74788d]">
+                        Otomatis mengikuti daftar <strong>Slot Parkir</strong> serta <code>Prefix Topik</code> / <code>Site ID</code> di atas. Tambah slot baru → endpoint LED otomatis tersedia.
+                        Untuk uji warna LED, buka <a href="{{ route('operator.sensors-health') }}" class="font-semibold text-[#5664d2] hover:underline">Sensor &amp; LED</a>.
+                    </p>
+                </div>
+                <span class="rounded-full bg-[#1cbb8c]/15 px-2.5 py-0.5 text-xs font-semibold text-[#0f7a5a] tabular-nums">{{ $slots->count() }} LED slot</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-[#eff2f7] bg-[#f8f9fa] text-[11px] uppercase tracking-wider text-[#74788d]">
+                            <th class="px-3 py-2.5 font-semibold">Slot / LED</th>
+                            <th class="px-3 py-2.5 font-semibold">Topik MQTT Command</th>
+                            <th class="px-3 py-2.5 font-semibold">Endpoint HTTP API</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#eff2f7]">
+                        @foreach ($slots as $slot)
+                            @php
+                                $ledTopic = "{$settings['mqtt_topic_prefix']}/{$settings['mqtt_site']}/leds/{$slot->code}/command";
+                            @endphp
+                            <tr class="hover:bg-[#f8f9fa]">
+                                <td class="px-3 py-2.5 font-bold text-[#343a40]">LED-{{ $slot->code }} <span class="font-normal text-[#74788d]">({{ $slot->slot_type }})</span></td>
+                                <td class="px-3 py-2.5">
+                                    <code class="rounded bg-[#f1f5f7] px-2 py-0.5 text-[11px] font-medium text-[#0f7a5a]">{{ $ledTopic }}</code>
+                                </td>
+                                <td class="px-3 py-2.5">
+                                    <code class="rounded bg-[#f1f5f7] px-2 py-0.5 text-[11px] font-medium text-[#5664d2]">GET /api/leds/slots/{{ $slot->code }}</code>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
         {{-- Complete Device Topic Table --}}
         <section class="rounded-xl bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">

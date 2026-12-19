@@ -136,18 +136,115 @@ class OperatorSettingsController extends Controller
         return back()->with('status', "Jenis slot baru {$code} berhasil ditambahkan.");
     }
 
+    public function updateSlotType(Request $request, string $code): RedirectResponse
+    {
+        $code = strtoupper(trim($code));
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:50'],
+            'length_m' => ['required', 'numeric', 'min:0.5', 'max:30'],
+            'width_m' => ['required', 'numeric', 'min:0.5', 'max:15'],
+            'apply_to_slots' => ['nullable', 'boolean'],
+        ]);
+
+        $types = self::slotTypes();
+        $found = false;
+        foreach ($types as &$t) {
+            if (strtoupper($t['code']) === $code) {
+                $t['label'] = trim($data['label']);
+                $t['length_m'] = (float) $data['length_m'];
+                $t['width_m'] = (float) $data['width_m'];
+                $found = true;
+                break;
+            }
+        }
+        unset($t);
+
+        if (!$found) {
+            return back()->withErrors(['slot_type' => "Jenis slot {$code} tidak ditemukan."]);
+        }
+
+        $now = now();
+        DB::table('system_settings')->updateOrInsert(
+            ['key' => 'slot_types'],
+            ['value' => json_encode(array_values($types)), 'updated_at' => $now, 'created_at' => $now],
+        );
+
+        // Keep built-in global dimension keys in sync.
+        $syncMap = [
+            'SMALL' => ['slot_small_length_m', 'slot_small_width_m'],
+            'MEDIUM' => ['slot_medium_length_m', 'slot_medium_width_m'],
+            'LARGE' => ['slot_large_length_m', 'slot_large_width_m'],
+        ];
+        if (isset($syncMap[$code])) {
+            [$lk, $wk] = $syncMap[$code];
+            DB::table('system_settings')->updateOrInsert(['key' => $lk], ['value' => (string) (float) $data['length_m'], 'updated_at' => $now, 'created_at' => $now]);
+            DB::table('system_settings')->updateOrInsert(['key' => $wk], ['value' => (string) (float) $data['width_m'], 'updated_at' => $now, 'created_at' => $now]);
+        }
+
+        $msg = "Jenis slot {$code} berhasil diperbarui.";
+        if ($request->boolean('apply_to_slots') && Schema::hasTable('parking_slots')) {
+            $updated = DB::table('parking_slots')
+                ->where('slot_type', $code)
+                ->update(['length_m' => (float) $data['length_m'], 'width_m' => (float) $data['width_m'], 'updated_at' => $now]);
+            $this->clearTopologyCache();
+            $msg .= " Dimensi diterapkan ke {$updated} slot aktif.";
+        }
+
+        return back()->with('status', $msg);
+    }
+
+    public function resetDefaults(): RedirectResponse
+    {
+        $defaults = [
+            'vehicle_min_length_m' => '0.5',
+            'vehicle_large_min_length_m' => '5.0',
+            'vehicle_max_length_m' => '20.0',
+            'vehicle_small_width_m' => '2.0',
+            'vehicle_large_width_m' => '3.0',
+            'slot_small_length_m' => '4.5',
+            'slot_small_width_m' => '2.5',
+            'slot_medium_length_m' => '4.8',
+            'slot_medium_width_m' => '2.8',
+            'slot_large_length_m' => '5.5',
+            'slot_large_width_m' => '3.0',
+            'session_minutes' => '15',
+            'queue_retry_seconds' => '5',
+        ];
+        $now = now();
+        foreach ($defaults as $key => $val) {
+            DB::table('system_settings')->updateOrInsert(
+                ['key' => $key],
+                ['value' => $val, 'updated_at' => $now, 'created_at' => $now],
+            );
+        }
+
+        return back()->with('status', 'Parameter inti berhasil direset ke nilai standar (SMALL 4.5×2.5m, MEDIUM 4.8×2.8m, LARGE 5.5×3.0m).');
+    }
+
+    private function clearTopologyCache(): void
+    {
+        try {
+            foreach (DB::table('topology_revisions')->pluck('id') as $revId) {
+                \Illuminate\Support\Facades\Cache::forget('parking:topology:geometry:' . $revId);
+            }
+        } catch (\Throwable) {
+            // Ignore cache errors
+        }
+    }
+
     public function deleteSlotType(string $code): RedirectResponse
     {
         $code = strtoupper(trim($code));
-        if (in_array($code, ['SMALL', 'MEDIUM', 'LARGE'], true)) {
-            return back()->withErrors(['slot_type' => 'Jenis bawaan SMALL, MEDIUM, dan LARGE tidak dapat dihapus.']);
+        $types = self::slotTypes();
+        if (count($types) <= 1) {
+            return back()->withErrors(['slot_type' => 'Minimal harus ada 1 jenis slot tersisa di sistem.']);
         }
-        $inUse = Schema::hasTable('parking_slots') && DB::table('parking_slots')->where('slot_type', $code)->exists();
-        if ($inUse) {
-            return back()->withErrors(['slot_type' => "Jenis slot {$code} masih dipakai oleh slot aktif."]);
+        $inUseCount = Schema::hasTable('parking_slots') ? DB::table('parking_slots')->where('slot_type', $code)->count() : 0;
+        if ($inUseCount > 0) {
+            return back()->withErrors(['slot_type' => "Jenis slot {$code} masih dipakai oleh {$inUseCount} slot parkir aktif. Pindahkan atau hapus slot tersebut terlebih dahulu."]);
         }
 
-        $types = array_values(array_filter(self::slotTypes(), fn ($t) => $t['code'] !== $code));
+        $types = array_values(array_filter($types, fn ($t) => strtoupper($t['code']) !== $code));
         DB::table('system_settings')->updateOrInsert(
             ['key' => 'slot_types'],
             ['value' => json_encode($types), 'updated_at' => now(), 'created_at' => now()],
@@ -170,6 +267,9 @@ class OperatorSettingsController extends Controller
             'slot_medium_width_m' => ['nullable', 'numeric', 'min:0.5', 'max:15'],
             'slot_large_length_m' => ['nullable', 'numeric', 'min:0.5', 'max:30'],
             'slot_large_width_m' => ['nullable', 'numeric', 'min:0.5', 'max:15'],
+            'slot_dims' => ['nullable', 'array'],
+            'slot_dims.*.length_m' => ['required_with:slot_dims', 'numeric', 'min:0.5', 'max:30'],
+            'slot_dims.*.width_m' => ['required_with:slot_dims', 'numeric', 'min:0.5', 'max:15'],
             'apply_slot_dims' => ['nullable', 'boolean'],
             'session_minutes' => ['required', 'integer', 'between:1,240'],
             'queue_retry_seconds' => ['required', 'integer', 'between:2,60'],
@@ -179,12 +279,41 @@ class OperatorSettingsController extends Controller
         ]);
 
         $applySlotDims = $request->boolean('apply_slot_dims');
-        unset($data['apply_slot_dims']);
+        $slotDimsInput = $data['slot_dims'] ?? [];
+        unset($data['apply_slot_dims'], $data['slot_dims']);
         $data['manual_sensor_panel'] = $request->boolean('manual_sensor_panel') ? '1' : '0';
         $data['maintenance_mode'] = $request->boolean('maintenance_mode') ? '1' : '0';
 
         $current = self::currentSettings();
         $now = now();
+
+        // Sync dynamic slot_dims array into slot_types JSON and legacy built-in keys.
+        $slotTypes = self::slotTypes();
+        $legacyMap = [
+            'SMALL' => ['slot_small_length_m', 'slot_small_width_m'],
+            'MEDIUM' => ['slot_medium_length_m', 'slot_medium_width_m'],
+            'LARGE' => ['slot_large_length_m', 'slot_large_width_m'],
+        ];
+        if (!empty($slotDimsInput)) {
+            foreach ($slotTypes as &$st) {
+                $code = strtoupper($st['code']);
+                if (isset($slotDimsInput[$code])) {
+                    $st['length_m'] = (float) $slotDimsInput[$code]['length_m'];
+                    $st['width_m'] = (float) $slotDimsInput[$code]['width_m'];
+                    if (isset($legacyMap[$code])) {
+                        [$lk, $wk] = $legacyMap[$code];
+                        $data[$lk] = $st['length_m'];
+                        $data[$wk] = $st['width_m'];
+                    }
+                }
+            }
+            unset($st);
+            DB::table('system_settings')->updateOrInsert(
+                ['key' => 'slot_types'],
+                ['value' => json_encode(array_values($slotTypes)), 'updated_at' => $now, 'created_at' => $now],
+            );
+        }
+
         foreach ($data as $key => $value) {
             if ($value === null || $value === '') {
                 continue;
@@ -197,26 +326,26 @@ class OperatorSettingsController extends Controller
 
         $updatedSlots = 0;
         if ($applySlotDims) {
-            $classMap = [
-                'SMALL' => ['slot_small_length_m', 'slot_small_width_m'],
-                'MEDIUM' => ['slot_medium_length_m', 'slot_medium_width_m'],
-                'LARGE' => ['slot_large_length_m', 'slot_large_width_m'],
-            ];
-            foreach ($classMap as $slotType => [$lenKey, $widKey]) {
-                $len = isset($data[$lenKey]) && is_numeric($data[$lenKey]) ? (float) $data[$lenKey] : (float) $current[$lenKey];
-                $wid = isset($data[$widKey]) && is_numeric($data[$widKey]) ? (float) $data[$widKey] : (float) $current[$widKey];
+            foreach ($slotTypes as $st) {
+                $code = strtoupper($st['code']);
+                if (isset($slotDimsInput[$code])) {
+                    $len = (float) $slotDimsInput[$code]['length_m'];
+                    $wid = (float) $slotDimsInput[$code]['width_m'];
+                } elseif (isset($legacyMap[$code])) {
+                    [$lk, $wk] = $legacyMap[$code];
+                    $len = isset($data[$lk]) && is_numeric($data[$lk]) ? (float) $data[$lk] : (float) $current[$lk];
+                    $wid = isset($data[$wk]) && is_numeric($data[$wk]) ? (float) $data[$wk] : (float) $current[$wk];
+                } else {
+                    $len = (float) $st['length_m'];
+                    $wid = (float) $st['width_m'];
+                }
+
                 $updatedSlots += DB::table('parking_slots')
-                    ->where('slot_type', $slotType)
+                    ->where('slot_type', $code)
                     ->update(['length_m' => $len, 'width_m' => $wid, 'updated_at' => $now]);
             }
 
-            try {
-                foreach (DB::table('topology_revisions')->pluck('id') as $revId) {
-                    \Illuminate\Support\Facades\Cache::forget('parking:topology:geometry:' . $revId);
-                }
-            } catch (\Throwable) {
-                // Ignore cache errors
-            }
+            $this->clearTopologyCache();
         }
 
         $msg = 'Parameter global sistem berhasil diperbarui dan langsung berlaku.';

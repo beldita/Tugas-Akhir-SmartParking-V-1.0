@@ -1,5 +1,11 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-19 · Pembaruan `setup-smart-parking.bat` untuk Setup Windows di Laptop Lain
+
+- Memperbarui [setup-smart-parking.bat](../../setup-smart-parking.bat) agar sinkron dengan alur `make deploy`: menyalin root `.env` dari `.env.example`, membaca port/kredensial dari `.env`, memperbarui template fallback `docker-compose.yml` (termasuk `queue-worker` dan `PARKING_MQTT_CONFIG_URL`), menulis file konfigurasi dalam UTF-8 tanpa BOM, menjalankan `RealTwoFloorGarageSeeder` otomatis saat tabel `parking_slots` kosong, me-restart `queue-worker` pasca `composer install`, membangun aset Vite (via `npm` lokal atau fallback container `node:20-alpine`), serta menambahkan smoke test HTTP di akhir setup.
+- Menambahkan panduan setup Windows pada [docs/deployment/README.md](../deployment/README.md).
+- Verifikasi: `make check` lulus (5 tes routing Python + `docker compose config --quiet`). Eksekusi langsung `setup-smart-parking.bat` pada mesin Windows (`pwsh`/PowerShell 5.1) belum diuji karena lingkungan saat ini Linux.
+
 ## 2026-12-14 · Sinkronisasi main dengan GitHub
 
 - Menggabungkan pembaruan lokal `6446fc2` dan program sensor ultrasonik dari GitHub `161f170`. Konflik Dockerfile Python diselesaikan dengan memakai konfigurasi lokal yang menjalankan `parking_planner.main:app`.

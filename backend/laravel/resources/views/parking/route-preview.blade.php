@@ -65,12 +65,12 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-12">
                 {{-- Live 2-Floor Blueprint Map --}}
-                <div class="border-b border-slate-100 bg-[#e2e8f0] lg:col-span-8 lg:border-b-0 lg:border-r">
+                <div class="min-w-0 border-b border-slate-100 bg-[#e2e8f0] lg:col-span-8 lg:border-b-0 lg:border-r">
                     <svg id="sim-map-svg" viewBox="0 0 820 560" class="block h-[330px] w-full sm:h-[420px] lg:h-[470px]" role="img" aria-label="Peta simulasi end-to-end"></svg>
                 </div>
 
                 {{-- Interactive Step-by-Step Control Deck --}}
-                <div class="flex flex-col justify-between space-y-4 p-4 sm:p-5 lg:col-span-4">
+                <div class="flex min-w-0 flex-col justify-between space-y-4 p-4 sm:p-5 lg:col-span-4">
                     {{-- Live HUD --}}
                     <div class="grid grid-cols-2 gap-2 rounded-2xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200/80">
                         <div>
@@ -113,11 +113,11 @@
                                     Mobil Besar 5.2m
                                 </button>
                             </div>
-                            <div class="flex gap-1.5">
+                            <div class="flex min-w-0 gap-1.5">
                                 <input id="sim-custom-length" type="number" step="0.1" min="0.5" max="20" value="4.8"
-                                       class="w-20 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums">
+                                       class="w-16 shrink-0 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums sm:w-20">
                                 <button type="button" id="sim-btn-measure-custom" disabled
-                                        class="flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40">
+                                        class="min-w-0 flex-1 truncate rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40">
                                     Kirim Panjang Kustom
                                 </button>
                             </div>

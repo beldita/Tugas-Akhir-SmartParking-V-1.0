@@ -22,6 +22,18 @@ make deploy
 3. Mengisi topologi 2 lantai (`L1 A–H`, `L2 I–P`, 32 sensor) via `RealTwoFloorGarageSeeder`.
 4. Menjalankan `make smoke` untuk memastikan web dan planner aktif.
 
+### Setup Cepat di Windows (Laptop Lain)
+
+Prasyarat minimal: **Docker Desktop** (Node.js/npm opsional — otomatis fallback ke container `node:20-alpine` bila tidak terpasang).
+
+```bat
+git clone <repo-url>
+cd Tugas-Akhir-SmartParking-V-1.0
+setup-smart-parking.bat
+```
+
+Atau cukup klik dua kali `setup-smart-parking.bat` di File Explorer. Skrip otomatis menyalin `.env`, membangun container (termasuk `queue-worker`), memasang dependensi Composer, membuat `APP_KEY`, menjalankan migrasi + `RealTwoFloorGarageSeeder` (jika database slot masih kosong), membangun aset Vite, dan melakukan smoke test.
+
 ## 2. Scale-Up (Beban Tinggi)
 
 - **Queue Worker (pemroses reroute & antrean `parking`)**:

@@ -86,15 +86,23 @@ export function initSystemSimulator() {
             row.appendChild(title);
 
             floorSlots.forEach((slot) => {
-                const isOcc = String(slot.physical_status || slot.status).toUpperCase() === 'OCCUPIED';
+                const effStatus = String(slot.status || slot.physical_status || 'AVAILABLE').toUpperCase();
+                const physStatus = String(slot.physical_status || 'AVAILABLE').toUpperCase();
+                const isOcc = physStatus === 'OCCUPIED' || effStatus === 'OCCUPIED';
+                const isRes = !isOcc && effStatus === 'RESERVED';
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
-                    isOcc
-                        ? 'border-slate-500 bg-slate-700 text-white hover:bg-slate-800'
-                        : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                }`;
-                btn.innerHTML = `<span>${slot.code}</span><span class="text-[9px] font-semibold opacity-80">${isOcc ? 'TERISI' : 'KOSONG'}</span>`;
+                let cls = 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100';
+                let label = 'KOSONG';
+                if (isOcc) {
+                    cls = 'border-slate-500 bg-slate-700 text-white hover:bg-slate-800';
+                    label = 'TERISI';
+                } else if (isRes) {
+                    cls = 'border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200';
+                    label = 'DIPESAN';
+                }
+                btn.className = `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${cls}`;
+                btn.innerHTML = `<span>${slot.code}</span><span class="text-[9px] font-semibold opacity-80">${label}</span>`;
                 btn.addEventListener('click', () => toggleSlot(slot));
                 row.appendChild(btn);
             });
@@ -219,6 +227,12 @@ export function initSystemSimulator() {
                 });
                 floorTabsEl.appendChild(btn);
             });
+        }
+
+        if (btnBlockN2 && btnClearN2) {
+            const nodeCode = selectedFloor === 'L2' ? 'N9' : 'N2';
+            btnBlockN2.textContent = `Macetkan ${nodeCode}`;
+            btnClearN2.textContent = `Buka ${nodeCode}`;
         }
 
         const result = renderParkingFloorMap(svg, topology, selectedFloor, {
@@ -363,19 +377,21 @@ export function initSystemSimulator() {
     });
 
     btnBlockN2?.addEventListener('click', async () => {
+        const nodeCode = selectedFloor === 'L2' ? 'N9' : 'N2';
         try {
-            await sendSensor('US-N2', 'BLOCKED');
-            log('Koridor N2 diblokir → rute otomatis dihitung ulang!', 'ok');
+            await sendSensor(`US-${nodeCode}`, 'BLOCKED');
+            log(`Koridor ${nodeCode} diblokir → rute otomatis dihitung ulang!`, 'ok');
         } catch (err) {
-            log(`Gagal blokir N2: ${err.message}`, 'err');
+            log(`Gagal blokir ${nodeCode}: ${err.message}`, 'err');
         }
     });
 
     btnClearN2?.addEventListener('click', async () => {
+        const nodeCode = selectedFloor === 'L2' ? 'N9' : 'N2';
         try {
-            await sendSensor('US-N2', 'CLEAR');
+            await sendSensor(`US-${nodeCode}`, 'CLEAR');
         } catch (err) {
-            log(`Gagal buka N2: ${err.message}`, 'err');
+            log(`Gagal buka ${nodeCode}: ${err.message}`, 'err');
         }
     });
 
@@ -421,8 +437,7 @@ export function initSystemSimulator() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
             if (res.status === 409) {
-                log(`Gerbang ${gate} sedang ada sesi menunggu pengukuran — lanjut memakai antrean.`, 'info');
-                return;
+                throw new Error(`Gerbang ${gate} sedang ada sesi menunggu pengukuran. Selesaikan sesi tersebut dulu atau tunggu beberapa detik.`);
             }
             throw new Error(data.message || `HTTP ${res.status}`);
         }
@@ -482,10 +497,14 @@ export function initSystemSimulator() {
             await closeCurrentSession();
 
             if (name === 'far-slot') {
-                showScenarioStatus('[1/5] Memenuhi Lantai 1 (A–H)…');
+                showScenarioStatus('[1/5] Memenuhi Lantai 1 (A–H) & membuka semua koridor…');
                 await applySlotPreset('fill-l1');
                 await sendSensor('LDR-I', 'AVAILABLE');
                 await sendSensor('US-RAMP-L1-L2', 'CLEAR');
+                await sendSensor('US-N2', 'CLEAR');
+                await sendSensor('US-N3', 'CLEAR');
+                await sendSensor('US-N9', 'CLEAR');
+                await sendSensor('US-N10', 'CLEAR');
                 await openSessionNow();
                 showScenarioStatus('[2/5] Mengukur mobil 5.2m di US-ENTRY…');
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);

@@ -555,6 +555,7 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
     ]);
     const routeEdges = options.routeEdgeCodes || [];
 
+    const slotsByCode = new Map((topology.slots || []).map((s) => [s.code, s]));
     const edgesByCode = new Map((topology.edges || []).map((e) => [e.code, e]));
     const overlayLayer = svgEl('g');
     blockedSet.forEach((code) => {
@@ -565,27 +566,76 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
         }));
     });
 
+    // Determine target slot approach geometry so the final route edge stops
+    // right in front of the target slot instead of overshooting to the outer anchor node.
+    const destCode = options.selectedSlotCode;
+    const destBox = destCode ? bp.slots[destCode] : null;
+    const destSlot = destCode ? slotsByCode.get(destCode) : null;
+    const destAnchor = destSlot?.anchor_node_code || null;
+    const destGeom = destBox ? {
+        scx: destBox.x + destBox.w / 2,
+        scy: destBox.y + destBox.h / 2,
+        aisleY: destBox.facingUp ? bp.lowerAisleY : bp.midAisleY,
+    } : null;
+
+    // Identify the last route edge on this floor that arrives at the destination slot's anchor node.
+    let finalApproachEdgeCode = null;
+    if (destGeom && destAnchor) {
+        for (let i = routeEdges.length - 1; i >= 0; i -= 1) {
+            const code = routeEdges[i];
+            if (blockedSet.has(code)) continue;
+            const edge = edgesByCode.get(code);
+            if (!edge) continue;
+            if (edge.to_node_code === destAnchor && bp.nodes[edge.from_node_code] && bp.nodes[edge.to_node_code]) {
+                finalApproachEdgeCode = code;
+                break;
+            }
+        }
+    }
+
     routeEdges.forEach((code) => {
         if (blockedSet.has(code)) return;
-        const d = routeCorridorPath(code, bp, edgesByCode);
+        const edge = edgesByCode.get(code);
+        let d = null;
+
+        if (destGeom && code === finalApproachEdgeCode && edge) {
+            const p1 = bp.nodes[edge.from_node_code];
+            const p2 = bp.nodes[edge.to_node_code];
+            if (p1 && p2) {
+                if (Math.abs(p1.y - destGeom.aisleY) < 10 && Math.abs(p2.y - destGeom.aisleY) < 10) {
+                    // Horizontal aisle edge (e.g. N4->N5, N12->N11): stop right at slot center X.
+                    d = `M ${p1.x} ${destGeom.aisleY} L ${destGeom.scx} ${destGeom.aisleY}`;
+                } else if (Math.abs(p2.y - destGeom.aisleY) < 10 && Math.abs(p1.y - p2.y) >= 10 && Math.abs(p1.x - p2.x) >= 10) {
+                    // Spine-to-aisle turn (e.g. N1->N2, N1->N3, N8->N9, N8->N10): stop at slot center X.
+                    d = `M ${p1.x} ${p1.y} L ${bp.mainAisleX} ${p1.y} L ${bp.mainAisleX} ${destGeom.aisleY} L ${destGeom.scx} ${destGeom.aisleY}`;
+                } else if (Math.abs(p1.x - p2.x) < 10 && Math.abs(p2.y - destGeom.aisleY) < 10) {
+                    // Vertical outer loop edge arriving at aisleY (e.g. N2->N4, N10->N12): turn onto aisle up to slot center X.
+                    d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y} L ${destGeom.scx} ${destGeom.aisleY}`;
+                }
+            }
+        }
+
+        // Skip slot-spur edge duplication when we draw the clean final spur right below.
+        if (destGeom && edge && (edge.from_node_code === destCode || edge.to_node_code === destCode)) {
+            return;
+        }
+
+        if (!d) {
+            d = routeCorridorPath(code, bp, edgesByCode);
+        }
         if (!d) return;
         overlayLayer.appendChild(svgEl('path', {
-            d, fill: 'none', stroke: '#0284c7', 'stroke-width': 9, opacity: 0.25, 'stroke-linecap': 'round',
+            d, fill: 'none', stroke: '#0284c7', 'stroke-width': 9, opacity: 0.25, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
         }));
         overlayLayer.appendChild(svgEl('path', {
-            d, fill: 'none', stroke: '#0284c7', 'stroke-width': 4, 'stroke-linecap': 'round',
+            d, fill: 'none', stroke: '#0284c7', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
             class: 'route-flow-line',
         }));
     });
 
-    // Also draw the final glowing blue spur right into the assigned slot bay!
-    const destCode = options.selectedSlotCode;
-    const destBox = destCode ? bp.slots[destCode] : null;
-    if (destBox && routeEdges.length > 0) {
-        const scx = destBox.x + destBox.w / 2;
-        const scy = destBox.y + destBox.h / 2;
-        const aisleY = destBox.facingUp ? bp.lowerAisleY : bp.midAisleY;
-        const d = `M ${scx} ${aisleY} L ${scx} ${scy}`;
+    // Draw the final glowing blue spur straight from the aisle right into the assigned slot bay!
+    if (destGeom && routeEdges.length > 0) {
+        const d = `M ${destGeom.scx} ${destGeom.aisleY} L ${destGeom.scx} ${destGeom.scy}`;
         overlayLayer.appendChild(svgEl('path', {
             d, fill: 'none', stroke: '#0284c7', 'stroke-width': 9, opacity: 0.25, 'stroke-linecap': 'round',
         }));
@@ -597,7 +647,6 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
     svg.appendChild(overlayLayer);
 
     // 7. Parking Slots from Live Database (A-H on L1, I-P on L2)
-    const slotsByCode = new Map((topology.slots || []).map((s) => [s.code, s]));
     const selectedSlotCode = options.selectedSlotCode || null;
     const slotFilter = options.slotFilter || 'ALL';
     const slotLayer = svgEl('g');

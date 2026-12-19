@@ -5,13 +5,101 @@ namespace App\Http\Controllers;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class OperatorSensorHealthController extends Controller
 {
+    public static function ledPushConfig(): array
+    {
+        $defaults = [
+            'mqtt_enabled' => true,
+            'mqtt_retain' => true,
+            'enabled' => false,
+            'url' => '',
+            'method' => 'POST',
+            'timeout_s' => 3,
+            'slot_endpoints' => [],
+        ];
+
+        if (!Schema::hasTable('system_settings')) {
+            return $defaults;
+        }
+
+        $rows = DB::table('system_settings')
+            ->whereIn('key', ['led_mqtt_enabled', 'led_mqtt_retain', 'led_push_enabled', 'led_push_url', 'led_push_method', 'led_push_timeout_s', 'led_slot_endpoints'])
+            ->pluck('value', 'key')
+            ->all();
+
+        if (array_key_exists('led_mqtt_enabled', $rows) && $rows['led_mqtt_enabled'] !== null) {
+            $defaults['mqtt_enabled'] = filter_var($rows['led_mqtt_enabled'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('led_mqtt_retain', $rows) && $rows['led_mqtt_retain'] !== null) {
+            $defaults['mqtt_retain'] = filter_var($rows['led_mqtt_retain'], FILTER_VALIDATE_BOOLEAN);
+        }
+        $defaults['enabled'] = filter_var($rows['led_push_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $defaults['url'] = (string) ($rows['led_push_url'] ?? '');
+        $method = strtoupper((string) ($rows['led_push_method'] ?? 'POST'));
+        $defaults['method'] = in_array($method, ['POST', 'PUT'], true) ? $method : 'POST';
+        $defaults['timeout_s'] = max(1, min(15, (int) ($rows['led_push_timeout_s'] ?? 3)));
+        $decoded = isset($rows['led_slot_endpoints']) ? json_decode($rows['led_slot_endpoints'], true) : [];
+        $defaults['slot_endpoints'] = is_array($decoded) ? $decoded : [];
+
+        return $defaults;
+    }
+
     public function index(): View
     {
-        return view('operator.sensors-health', $this->buildSnapshot());
+        $data = $this->buildSnapshot();
+        $data['ledConfig'] = self::ledPushConfig();
+        $data['slotCodes'] = DB::table('parking_slots')->orderBy('code')->pluck('code')->all();
+
+        return view('operator.sensors-health', $data);
+    }
+
+    public function saveLedConfig(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'led_mqtt_enabled' => ['nullable', 'boolean'],
+            'led_mqtt_retain' => ['nullable', 'boolean'],
+            'led_push_enabled' => ['nullable', 'boolean'],
+            'led_push_url' => ['nullable', 'url', 'max:255'],
+            'led_push_method' => ['required', 'string', Rule::in(['POST', 'PUT'])],
+            'led_push_timeout_s' => ['required', 'integer', 'between:1,15'],
+            'slot_endpoints' => ['nullable', 'array'],
+            'slot_endpoints.*' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        $slotEndpoints = [];
+        foreach (($validated['slot_endpoints'] ?? []) as $code => $url) {
+            $trimmed = trim((string) $url);
+            if ($trimmed !== '') {
+                $slotEndpoints[strtoupper(trim((string) $code))] = $trimmed;
+            }
+        }
+
+        $now = now();
+        $pairs = [
+            'led_mqtt_enabled' => $request->boolean('led_mqtt_enabled') ? '1' : '0',
+            'led_mqtt_retain' => $request->boolean('led_mqtt_retain') ? '1' : '0',
+            'led_push_enabled' => $request->boolean('led_push_enabled') ? '1' : '0',
+            'led_push_url' => trim((string) ($validated['led_push_url'] ?? '')),
+            'led_push_method' => strtoupper($validated['led_push_method']),
+            'led_push_timeout_s' => (string) (int) $validated['led_push_timeout_s'],
+            'led_slot_endpoints' => json_encode($slotEndpoints),
+        ];
+
+        foreach ($pairs as $key => $val) {
+            DB::table('system_settings')->updateOrInsert(
+                ['key' => $key],
+                ['value' => $val, 'updated_at' => $now, 'created_at' => $now],
+            );
+        }
+
+        return back()->with('status', 'Pengaturan endpoint pengiriman LED ke device berhasil disimpan.');
     }
 
     public function data(): JsonResponse

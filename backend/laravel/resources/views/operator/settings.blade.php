@@ -10,7 +10,25 @@
 @endsection
 
 @section('content')
-    <div class="space-y-5">
+    <div class="space-y-5" data-settings-tabs>
+        {{-- Clean Tab Switcher matching /operator/topology UX --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3.5 shadow-[0_2px_4px_rgba(0,0,0,0.05)] sm:px-5">
+            <div class="flex flex-wrap items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                <button type="button" data-s-tab="general"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-[#5664d2] px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-[#5664d2]/25 whitespace-nowrap">
+                    Umum &amp; Aturan
+                </button>
+                <button type="button" data-s-tab="slot-types"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-[#505d69] ring-1 ring-[#eff2f7] hover:bg-[#f8f9fa] whitespace-nowrap">
+                    Jenis Slot ({{ count($slotTypes) }})
+                </button>
+            </div>
+            <a href="{{ route('operator.dashboard') }}"
+               class="inline-flex items-center gap-1.5 rounded-lg border border-[#eff2f7] bg-[#f8f9fa] px-3.5 py-2 text-xs font-semibold text-[#505d69] hover:bg-[#eff2f7] whitespace-nowrap">
+                ← Dashboard
+            </a>
+        </div>
+
         @if (session('status'))
             <div class="rounded-xl border border-[#1cbb8c]/30 bg-[#1cbb8c]/10 px-4 py-3 text-sm font-medium text-[#0f7a5a]" role="status">
                 {{ session('status') }}
@@ -28,6 +46,8 @@
             </div>
         @endif
 
+        {{-- TAB 1: UMUM & ATURAN --}}
+        <div data-s-panel="general" class="space-y-5">
         {{-- Live Rule Preview --}}
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="rounded-xl border border-[#1cbb8c]/30 bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
@@ -92,65 +112,58 @@
             </section>
 
             <section class="rounded-xl bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
-                <div class="mb-4 border-b border-[#eff2f7] pb-3">
-                    <h2 class="text-[15px] font-bold text-[#343a40]">2. Standar Dimensi Slot Parkir per Kelas (Massal)</h2>
-                    <p class="text-xs text-[#74788d]">Ubah panjang &amp; lebar seluruh slot berdasarkan kelasnya sekaligus — tidak perlu mengedit satu per satu.</p>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#eff2f7] pb-3">
+                    <div>
+                        <h2 class="text-[15px] font-bold text-[#343a40]">2. Standar Dimensi Slot Parkir per Kelas (Massal)</h2>
+                        <p class="text-xs text-[#74788d]">Daftar kelas di bawah otomatis sinkron dengan <strong>Jenis Slot Dinamis</strong>. Ubah ukuran massal, tambah kelas baru, atau hapus kelas kustom.</p>
+                    </div>
+                    <button type="button" data-jump-slot-types
+                            class="inline-flex items-center gap-1 rounded-lg bg-[#1cbb8c] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#17a37a]">
+                        + Tambah Kelas
+                    </button>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-xl border border-[#eff2f7] bg-[#f8f9fa] p-4 space-y-2.5">
-                        <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">Slot SMALL</span>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-[#505d69]">Panjang (m)</label>
-                                <input type="number" step="0.1" min="0.5" max="30" name="slot_small_length_m"
-                                       value="{{ old('slot_small_length_m', $settings['slot_small_length_m']) }}"
-                                       class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($slotTypes as $st)
+                        @php
+                            $stCode = strtoupper($st['code']);
+                            $isBuiltIn = in_array($stCode, ['SMALL', 'MEDIUM', 'LARGE'], true);
+                            $badgeClass = match ($stCode) {
+                                'SMALL' => 'bg-slate-200 text-slate-700',
+                                'MEDIUM' => 'bg-[#1cbb8c]/15 text-[#0f7a5a]',
+                                'LARGE' => 'bg-[#5664d2]/15 text-[#5664d2]',
+                                default => 'bg-amber-100 text-amber-800',
+                            };
+                        @endphp
+                        <div class="rounded-xl border border-[#eff2f7] bg-[#f8f9fa] p-4 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $badgeClass }}">
+                                    {{ $stCode }} · {{ $st['label'] }}
+                                </span>
+                                <button type="submit" form="delete-slot-type-{{ $stCode }}"
+                                        onclick="return confirm('Hapus kelas slot {{ $stCode }}?');"
+                                        class="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 hover:bg-red-100">
+                                    Hapus
+                                </button>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-[#505d69]">Lebar (m)</label>
-                                <input type="number" step="0.1" min="0.5" max="15" name="slot_small_width_m"
-                                       value="{{ old('slot_small_width_m', $settings['slot_small_width_m']) }}"
-                                       class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="rounded-xl border border-[#eff2f7] bg-[#f8f9fa] p-4 space-y-2.5">
-                        <span class="inline-flex rounded-full bg-[#1cbb8c]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#0f7a5a]">Slot MEDIUM</span>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-[#505d69]">Panjang (m)</label>
-                                <input type="number" step="0.1" min="0.5" max="30" name="slot_medium_length_m"
-                                       value="{{ old('slot_medium_length_m', $settings['slot_medium_length_m']) }}"
-                                       class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-[#505d69]">Lebar (m)</label>
-                                <input type="number" step="0.1" min="0.5" max="15" name="slot_medium_width_m"
-                                       value="{{ old('slot_medium_width_m', $settings['slot_medium_width_m']) }}"
-                                       class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="rounded-xl border border-[#eff2f7] bg-[#f8f9fa] p-4 space-y-2.5">
-                        <span class="inline-flex rounded-full bg-[#5664d2]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#5664d2]">Slot LARGE</span>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-[#505d69]">Panjang (m)</label>
-                                <input type="number" step="0.1" min="0.5" max="30" name="slot_large_length_m"
-                                       value="{{ old('slot_large_length_m', $settings['slot_large_length_m']) }}"
-                                       class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-[#505d69]">Lebar (m)</label>
-                                <input type="number" step="0.1" min="0.5" max="15" name="slot_large_width_m"
-                                       value="{{ old('slot_large_width_m', $settings['slot_large_width_m']) }}"
-                                       class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-[#505d69]">Panjang (m)</label>
+                                    <input type="number" step="0.1" min="0.5" max="30"
+                                           name="slot_dims[{{ $stCode }}][length_m]"
+                                           value="{{ old("slot_dims.$stCode.length_m", $st['length_m']) }}" required
+                                           class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-[#505d69]">Lebar (m)</label>
+                                    <input type="number" step="0.1" min="0.5" max="15"
+                                           name="slot_dims[{{ $stCode }}][width_m]"
+                                           value="{{ old("slot_dims.$stCode.width_m", $st['width_m']) }}" required
+                                           class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    @endforeach
                 </div>
 
                 <label class="mt-4 inline-flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#5664d2]/30 bg-[#5664d2]/[0.05] px-3.5 py-2.5 text-xs font-semibold text-[#343a40]">
@@ -201,38 +214,80 @@
                 </div>
             </section>
 
-            <div class="flex justify-end">
+            <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <button type="submit" form="reset-defaults-form"
+                        onclick="return confirm('Reset semua parameter inti kendaraan, dimensi slot, dan sesi ke nilai standar?');"
+                        class="rounded-lg border border-[#ced4da] bg-white px-4 py-2.5 text-xs font-bold text-[#505d69] hover:bg-slate-50">
+                    Reset ke Standar
+                </button>
                 <button type="submit" class="rounded-lg bg-[#5664d2] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#4552bd]">
                     Simpan Parameter Global
                 </button>
             </div>
         </form>
+        <form id="reset-defaults-form" method="POST" action="{{ route('operator.settings.reset-defaults') }}" class="hidden">
+            @csrf
+        </form>
+        @foreach ($slotTypes as $st)
+            @php $stCode = strtoupper($st['code']); @endphp
+            <form id="delete-slot-type-{{ $stCode }}" method="POST" action="{{ route('operator.settings.slot-types.delete', $stCode) }}" class="hidden">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endforeach
+        </div>
 
-        {{-- 4. Dynamic Slot Types Registry (Add / Remove custom slot types like VIP, EV, XL) --}}
-        <section class="rounded-xl bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
+        {{-- TAB 2: JENIS SLOT DINAMIS (CRUD) --}}
+        <section data-s-panel="slot-types" class="hidden rounded-xl bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
             <div class="mb-4 border-b border-[#eff2f7] pb-3">
-                <h2 class="text-[15px] font-bold text-[#343a40]">4. Kelola Jenis Slot Dinamis</h2>
-                <p class="text-xs text-[#74788d]">Tambahkan jenis slot baru (contoh: <code>VIP</code>, <code>EV</code>, <code>DISABILITY</code>, <code>XL</code>) agar langsung muncul di pilihan editor slot.</p>
+                <h2 class="text-[15px] font-bold text-[#343a40]">4. Kelola Jenis Slot Dinamis (CRUD)</h2>
+                <p class="text-xs text-[#74788d]">Tambah, ubah label &amp; dimensi standar (termasuk terapkan massal ke slot aktif), atau hapus jenis slot kustom (<code>VIP</code>, <code>EV</code>, <code>DISABILITY</code>, <code>XL</code>).</p>
             </div>
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="space-y-3">
                 @foreach ($slotTypes as $st)
-                    <div class="flex items-center justify-between gap-2 rounded-xl border border-[#eff2f7] bg-[#f8f9fa] px-4 py-3">
-                        <div>
-                            <span class="block text-xs font-bold text-[#343a40]">{{ $st['code'] }} · {{ $st['label'] }}</span>
-                            <span class="block text-[11px] text-[#74788d]">Standar {{ $st['length_m'] }} × {{ $st['width_m'] }} m</span>
-                        </div>
-                        @if (in_array($st['code'], ['SMALL', 'MEDIUM', 'LARGE'], true))
-                            <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#74788d] ring-1 ring-[#eff2f7]">Bawaan</span>
-                        @else
-                            <form method="POST" action="{{ route('operator.settings.slot-types.delete', $st['code']) }}">
+                    @php $isBuiltIn = in_array($st['code'], ['SMALL', 'MEDIUM', 'LARGE'], true); @endphp
+                    <div class="rounded-xl border border-[#eff2f7] bg-[#f8f9fa] p-3.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <form method="POST" action="{{ route('operator.settings.slot-types.update', $st['code']) }}" class="flex flex-1 flex-wrap items-center gap-2 min-w-0">
+                                @csrf
+                                @method('PUT')
+                                <span class="w-20 shrink-0 text-xs font-extrabold text-[#343a40]">
+                                    {{ $st['code'] }}
+                                    @if ($isBuiltIn)
+                                        <span class="block text-[9px] font-semibold text-[#74788d]">Bawaan</span>
+                                    @endif
+                                </span>
+                                <input type="text" name="label" value="{{ $st['label'] }}" required maxlength="50"
+                                       class="w-40 rounded-lg border border-[#ced4da] bg-white px-2.5 py-1.5 text-xs focus:border-[#5664d2] focus:outline-none"
+                                       aria-label="Label {{ $st['code'] }}">
+                                <div class="flex items-center gap-1 text-[11px] text-[#505d69]">
+                                    <input type="number" step="0.1" min="0.5" max="30" name="length_m" value="{{ $st['length_m'] }}" required
+                                           class="w-16 rounded-lg border border-[#ced4da] bg-white px-2 py-1.5 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none"
+                                           aria-label="Panjang {{ $st['code'] }}">
+                                    <span>×</span>
+                                    <input type="number" step="0.1" min="0.5" max="15" name="width_m" value="{{ $st['width_m'] }}" required
+                                           class="w-16 rounded-lg border border-[#ced4da] bg-white px-2 py-1.5 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none"
+                                           aria-label="Lebar {{ $st['code'] }}">
+                                    <span>m</span>
+                                </div>
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[10.5px] font-semibold text-[#505d69]">
+                                    <input type="checkbox" name="apply_to_slots" value="1" class="rounded border-[#ced4da] text-[#5664d2]">
+                                    <span>Terapkan ke slot</span>
+                                </label>
+                                <button type="submit" class="rounded-lg bg-[#5664d2] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#4552bd]">
+                                    Simpan
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('operator.settings.slot-types.delete', $st['code']) }}"
+                                  onsubmit="return confirm('Hapus jenis slot {{ $st['code'] }}?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold text-red-700 hover:bg-red-100">
+                                <button type="submit" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100">
                                     Hapus
                                 </button>
                             </form>
-                        @endif
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -251,5 +306,43 @@
                 </div>
             </form>
         </section>
+
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabBtns = document.querySelectorAll('[data-s-tab]');
+            const panels = document.querySelectorAll('[data-s-panel]');
+            const storageKey = 'operator_settings_active_tab';
+
+            const activateTab = (name) => {
+                tabBtns.forEach((btn) => {
+                    const active = btn.dataset.sTab === name;
+                    btn.className = active
+                        ? 'inline-flex items-center gap-1.5 rounded-lg bg-[#5664d2] px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-[#5664d2]/25 whitespace-nowrap'
+                        : 'inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-[#505d69] ring-1 ring-[#eff2f7] hover:bg-[#f8f9fa] whitespace-nowrap';
+                });
+                panels.forEach((panel) => {
+                    panel.classList.toggle('hidden', panel.dataset.sPanel !== name);
+                });
+                try { sessionStorage.setItem(storageKey, name); } catch {}
+            };
+
+            tabBtns.forEach((btn) => btn.addEventListener('click', () => activateTab(btn.dataset.sTab)));
+            document.querySelectorAll('[data-jump-slot-types]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activateTab('slot-types');
+                    const codeInput = document.querySelector('[data-s-panel="slot-types"] input[name="code"]');
+                    codeInput?.focus();
+                    codeInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            });
+            let initial = 'general';
+            try {
+                const saved = sessionStorage.getItem(storageKey);
+                if (saved && document.querySelector(`[data-s-panel="${saved}"]`)) initial = saved;
+            } catch {}
+            activateTab(initial);
+        });
+    </script>
 @endsection
