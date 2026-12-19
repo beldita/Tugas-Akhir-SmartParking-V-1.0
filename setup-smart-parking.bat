@@ -103,6 +103,23 @@ if (-not (Test-Path $rootEnvPath)) {
     Write-Host "- Root .env sudah ada." -ForegroundColor DarkGray
 }
 
+# Di Windows Docker Desktop, bind mount dimiliki UID/GID 0:0; set 0 agar composer/storage tidak Permission denied
+if (Test-Path $rootEnvPath) {
+    $rootEnvContent = [System.IO.File]::ReadAllText($rootEnvPath)
+    if ($rootEnvContent -match '(?m)^PARKING_UID=') {
+        $rootEnvContent = $rootEnvContent -replace '(?m)^PARKING_UID=.*', 'PARKING_UID=0'
+    } else {
+        $rootEnvContent = $rootEnvContent.TrimEnd() + "`nPARKING_UID=0`n"
+    }
+    if ($rootEnvContent -match '(?m)^PARKING_GID=') {
+        $rootEnvContent = $rootEnvContent -replace '(?m)^PARKING_GID=.*', 'PARKING_GID=0'
+    } else {
+        $rootEnvContent = $rootEnvContent.TrimEnd() + "`nPARKING_GID=0`n"
+    }
+    [System.IO.File]::WriteAllText($rootEnvPath, $rootEnvContent, $Utf8NoBom)
+    Write-Host "- PARKING_UID=0 dan PARKING_GID=0 disetel untuk kompatibilitas Docker Desktop Windows." -ForegroundColor Green
+}
+
 $pgUser      = Read-DotEnvValue $rootEnvPath "POSTGRES_USER" "root"
 $pgPass      = Read-DotEnvValue $rootEnvPath "POSTGRES_PASSWORD" "root"
 $pgDb        = Read-DotEnvValue $rootEnvPath "POSTGRES_DB" "smart_parking"
@@ -446,7 +463,8 @@ Write-Host ""
 
 # 9. Dependensi PHP, APP_KEY, Migrasi, Seeder Topologi 2 Lantai & Queue Worker
 Write-Host "[9/11] Memasang dependensi Laravel, migrasi, seeder topologi, dan queue-worker..." -ForegroundColor Yellow
-docker compose exec -T laravel composer install --no-interaction
+docker compose exec -T -u 0:0 laravel sh -c "chmod -R 777 storage bootstrap/cache 2>/dev/null || true"
+docker compose exec -T -u 0:0 -e COMPOSER_ALLOW_SUPERUSER=1 laravel composer install --no-interaction
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 if (-not (Select-String -Quiet -Path $envPath -Pattern '^APP_KEY=\s*\S+')) {
