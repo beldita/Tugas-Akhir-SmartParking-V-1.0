@@ -149,6 +149,7 @@ class SystemCheckController extends Controller
         // Only spawn queue:work if there is actually a pending job in the parking queue
         if (config('queue.default') !== 'sync' && DB::table('jobs')->where('queue', 'parking')->exists()) {
             Artisan::call('queue:work', [
+                'connection' => 'database',
                 '--queue' => 'parking',
                 '--stop-when-empty' => true,
                 '--tries' => 1,

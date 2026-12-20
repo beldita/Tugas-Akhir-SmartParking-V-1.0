@@ -135,7 +135,7 @@ services:
     build:
       context: ./docker/laravel
     user: "${PARKING_UID:-1000}:${PARKING_GID:-1000}"
-    command: ["php", "artisan", "queue:work", "--queue=parking", "--sleep=1", "--tries=3", "--timeout=15"]
+    command: ["php", "artisan", "queue:work", "database", "--queue=parking", "--sleep=1", "--tries=3", "--timeout=15"]
     environment:
       TZ: Asia/Jakarta
     volumes:

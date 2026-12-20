@@ -376,7 +376,7 @@ services:
     build:
       context: ./docker/laravel
     user: "${PARKING_UID:-1000}:${PARKING_GID:-1000}"
-    command: ["php", "artisan", "queue:work", "--queue=parking", "--sleep=1", "--tries=3", "--timeout=15"]
+    command: ["php", "artisan", "queue:work", "database", "--queue=parking", "--sleep=1", "--tries=3", "--timeout=15"]
     environment:
       TZ: Asia/Jakarta
     volumes:
@@ -541,8 +541,8 @@ if (Test-Path $envPath) {
     $envContent = $envContent -replace '(?m)^REDIS_HOST=.*', 'REDIS_HOST=redis'
     if ($createdLaravelEnv) {
         $envContent = $envContent -replace '(?m)^CACHE_STORE=.*', 'CACHE_STORE=redis'
-        $envContent = $envContent -replace '(?m)^QUEUE_CONNECTION=.*', 'QUEUE_CONNECTION=redis'
-        $envContent = $envContent -replace '(?m)^SESSION_DRIVER=.*', 'SESSION_DRIVER=redis'
+        $envContent = $envContent -replace '(?m)^QUEUE_CONNECTION=.*', 'QUEUE_CONNECTION=database'
+        $envContent = $envContent -replace '(?m)^SESSION_DRIVER=.*', 'SESSION_DRIVER=database'
     }
     if ($envContent -notmatch '(?m)^PARKING_ALGORITHM_URL=') {
         $envContent = $envContent.TrimEnd() + "`nPARKING_ALGORITHM_URL=http://algorithm:8001`n"

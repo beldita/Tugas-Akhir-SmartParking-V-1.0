@@ -91,6 +91,7 @@ class ManualSensorSimulatorController extends Controller
         // even if the user has not started `make route-worker` in another terminal.
         if (config('queue.default') !== 'sync') {
             Artisan::call('queue:work', [
+                'connection' => 'database',
                 '--queue' => 'parking',
                 '--stop-when-empty' => true,
                 '--tries' => 1,
