@@ -149,7 +149,8 @@ set_dotenv_key() {
         }
     ' "$file_path" > "$tmp_file"
 
-    mv "$tmp_file" "$file_path"
+    cat "$tmp_file" > "$file_path"
+    rm -f "$tmp_file"
 }
 
 # Jalankan perintah dengan output live + indikator heartbeat tiap 10 detik
@@ -780,6 +781,9 @@ if [[ -f "$LARAVEL_ENV_PATH" ]]; then
     if ! grep -Eq '^[[:space:]]*PARKING_ALGORITHM_URL=' "$LARAVEL_ENV_PATH"; then
         set_dotenv_key "$LARAVEL_ENV_PATH" "PARKING_ALGORITHM_URL" "http://algorithm:8001" false
     fi
+
+    # Pastikan backend/laravel/.env selalu bisa dibaca worker php-fpm (www-data)
+    chmod 644 "$LARAVEL_ENV_PATH"
 
     echo "${C_GREEN}- Konfigurasi database, Redis, dan planner di backend/laravel/.env siap.${C_RESET}"
 else
