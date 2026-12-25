@@ -543,7 +543,7 @@ services:
     environment:
       TZ: Asia/Jakarta
     ports:
-      - "127.0.0.1:${PARKING_WEB_PORT:-8100}:80"
+      - "${PARKING_WEB_BIND:-0.0.0.0}:${PARKING_WEB_PORT:-8100}:80"
     volumes:
       - ./backend/laravel:/var/www:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -803,9 +803,19 @@ echo ""
 
 # 9. Dependensi PHP, APP_KEY, Migrasi, Seeder Topologi 2 Lantai & Queue Worker
 show_step_progress 9 "Memasang dependensi Laravel, migrasi, seeder topologi, dan queue-worker..."
-compose_exec exec -T -u 0:0 laravel sh -c \
-    "mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chown -R ${CONTAINER_UID}:${CONTAINER_GID} storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache" \
-    2>/dev/null || true
+fix_laravel_storage_perms() {
+    if [[ "$CONTAINER_UID" == "0" ]]; then
+        # Saat berjalan sebagai root / Podman rootless (UID 0), worker php-fpm berjalan sebagai www-data (UID 82)
+        compose_exec exec -T -u 0:0 laravel sh -c \
+            "mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chmod -R 777 storage bootstrap/cache" \
+            2>/dev/null || true
+    else
+        compose_exec exec -T -u 0:0 laravel sh -c \
+            "mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chown -R ${CONTAINER_UID}:${CONTAINER_GID} storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache" \
+            2>/dev/null || true
+    fi
+}
+fix_laravel_storage_perms
 
 COMPOSER_EXEC_ARGS=(exec -T)
 if [[ "$CONTAINER_UID" == "0" ]]; then
@@ -867,6 +877,9 @@ elif [[ "$OP_SEED_RESULT" == EXISTS:* ]]; then
 else
     echo "${C_YELLOW}[WARNING] Tidak dapat memverifikasi akun operator (${OP_SEED_RESULT}).${C_RESET}"
 fi
+
+# Pastikan izin tulis storage & bootstrap/cache tetap aktif setelah composer/artisan (penting untuk php-fpm www-data)
+fix_laravel_storage_perms
 
 # Jalankan queue-worker setelah vendor/, .env, dan migrasi siap
 if [[ "$COMPOSE_SUPPORTS_WAIT" == "true" ]]; then
