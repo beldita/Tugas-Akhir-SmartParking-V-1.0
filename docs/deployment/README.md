@@ -48,6 +48,44 @@ smart-parking.bat assets      :: build aset Vite
 smart-parking.bat backup-db   :: backup PostgreSQL ke backups\
 ```
 
+### Setup Cepat di Linux (Docker & Podman)
+
+Prasyarat minimal: **Docker + Compose v2** atau **Podman + `podman compose` / `podman-compose`** (Node.js/npm opsional — otomatis fallback ke container `docker.io/library/node:20-alpine`).
+
+```sh
+git clone <repo-url>
+cd Tugas-Akhir-SmartParking-V-1.0
+./setup-smart-parking.sh
+```
+
+Jika memakai **Podman** di RHEL/Rocky/Alma/Fedora/CentOS dan `podman compose` belum memiliki provider, pasang `docker-compose` v2 + aktifkan socket Podman (direkomendasikan):
+
+```sh
+systemctl enable --now podman.socket
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m) \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+```
+
+Skrip otomatis mendeteksi Docker atau Podman (bisa dipaksa via `CONTAINER_ENGINE=podman` atau `CONTAINER_ENGINE=docker`), menyesuaikan `PARKING_UID`/`PARKING_GID` (termasuk Podman rootless dan SELinux Enforcing), menjaga izin baca `backend/laravel/.env` (`644`) serta izin tulis `storage/` dan `bootstrap/cache/` untuk worker `php-fpm`, dan membuat akun operator default (`operator@smartparking.local` / `password123`) bila tabel `users` masih kosong.
+
+Untuk operasional harian di Linux, tersedia CLI helper `./smart-parking.sh` (ekuivalen `smart-parking.bat`):
+
+```sh
+./smart-parking.sh status
+./smart-parking.sh logs
+./smart-parking.sh smoke
+./smart-parking.sh backup-db
+```
+
+Bila mengakses lewat IP LAN server dan `firewalld` aktif, buka port web (dan MQTT bila perlu):
+
+```sh
+firewall-cmd --permanent --add-port=8100/tcp
+firewall-cmd --reload
+```
+
 ## 2. Scale-Up (Beban Tinggi)
 
 - **Queue Worker (pemroses reroute & antrean `parking`)**:
@@ -84,4 +122,39 @@ smart-parking.bat backup-db   :: backup PostgreSQL ke backups\
 - Gunakan nilai acak kuat untuk `POSTGRES_PASSWORD` dan `PARKING_TELEMETRY_TOKEN` di `.env` (jangan pernah di-commit).
 - Set `APP_ENV=production` dan `APP_DEBUG=false` di `backend/laravel/.env`.
 - Nonaktifkan panel uji sensor manual melalui `/operator/settings`.
-- Pasang *reverse proxy* HTTPS (Caddy / Nginx / Cloudflare) di depan port web dan WSS untuk MQTT WebSocket.
+- Pasang *reverse proxy* HTTPS (Caddy / Nginx / Cloudflare / Pangolin) di depan port web dan WSS untuk MQTT WebSocket.
+
+## 5. Tunneling HTTPS lewat Pangolin
+
+### Port yang Perlu Di-tunnel
+
+| Port | Protokol | Wajib? | Keterangan |
+| --- | --- | --- | --- |
+| `8100` | HTTP Resource | **Wajib** | Nginx + Laravel — melayani seluruh halaman (`/`, `/preview`, `/operator`) dan seluruh `/api/*`. Target: `http://127.0.0.1:8100` (jika Newt di server yang sama) atau `http://<IP-LAN-SERVER>:8100`. |
+| `8101` | — | **Tidak** | FastAPI Algorithm — dipanggil internal oleh Laravel via `http://algorithm:8001`. |
+| `5432` / `6379` | — | **Tidak** | PostgreSQL & Redis — khusus jaringan internal container. |
+| `8085` | — | **Tidak** | MQTT WebSocket — tidak dipakai langsung oleh browser (web memakai API via port `8100`). |
+| `1884` | Raw TCP Resource | Opsional | Hanya jika perangkat IoT/ESP32 berada di luar LAN server dan harus publish MQTT lewat internet. |
+| `18084` | HTTP Resource | Opsional | EMQX Dashboard — hanya bila perlu diakses dari luar; lindungi dengan Pangolin Auth/SSO dan ganti password default EMQX. |
+
+### Pengaturan yang Diperlukan
+
+1. **Trust Proxies di Laravel**: sudah diaktifkan di `backend/laravel/bootstrap/app.php` (`$middleware->trustProxies(at: '*')`) agar header `X-Forwarded-Proto` / `X-Forwarded-Host` dari Pangolin terbaca dengan benar (mencegah *Mixed Content* `http://` dan error CSRF `419`).
+2. **Konfigurasi `backend/laravel/.env`**:
+   ```env
+   APP_URL=https://parking.domain-anda.com
+   APP_ENV=production
+   APP_DEBUG=false
+   SESSION_SECURE_COOKIE=true
+   ```
+   Setelah mengubah `.env`, bersihkan cache konfigurasi Laravel:
+   ```sh
+   podman compose exec -T laravel php artisan optimize:clear
+   # atau: docker compose exec -T laravel php artisan optimize:clear
+   ```
+   *(Menjalankan ulang `./setup-smart-parking.sh` tidak akan menimpa `APP_URL` kustom yang sudah diatur.)*
+3. **Konfigurasi Resource di Pangolin**:
+   - Buat **HTTP Resource** untuk domain Anda (mis. `parking.domain-anda.com`) ke target `http://127.0.0.1:8100`.
+   - **Matikan Pangolin Auth/SSO** pada domain utama agar halaman pengemudi (`/`) dan API publik tetap dapat diakses secara anonim (panel `/operator` sudah memiliki autentikasi sendiri).
+4. **Hardening opsional (khusus Pangolin lokal)**:
+   Jika seluruh akses luar sudah melalui Pangolin (Newt di host yang sama), Anda dapat menyetel `PARKING_WEB_BIND=127.0.0.1` di `.env` root dan menutup port `8100` di `firewalld`, lalu jalankan ulang container Nginx (`./smart-parking.sh up`).

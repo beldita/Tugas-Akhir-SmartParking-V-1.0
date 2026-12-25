@@ -763,7 +763,10 @@ if [[ ! -f "$LARAVEL_ENV_PATH" && -f "$LARAVEL_ENV_EXAMPLE_PATH" ]]; then
 fi
 
 if [[ -f "$LARAVEL_ENV_PATH" ]]; then
-    set_dotenv_key "$LARAVEL_ENV_PATH" "APP_URL" "http://localhost:${WEB_PORT}" false
+    CURRENT_APP_URL=$(read_dotenv_value "$LARAVEL_ENV_PATH" "APP_URL" "")
+    if [[ "$CREATED_LARAVEL_ENV" == "true" || -z "$CURRENT_APP_URL" || "$CURRENT_APP_URL" == "http://localhost" ]]; then
+        set_dotenv_key "$LARAVEL_ENV_PATH" "APP_URL" "http://localhost:${WEB_PORT}" false
+    fi
     set_dotenv_key "$LARAVEL_ENV_PATH" "DB_CONNECTION" "pgsql" false
     set_dotenv_key "$LARAVEL_ENV_PATH" "DB_HOST" "postgres" true
     set_dotenv_key "$LARAVEL_ENV_PATH" "DB_PORT" "5432" true

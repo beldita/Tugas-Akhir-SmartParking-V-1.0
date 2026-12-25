@@ -16,6 +16,7 @@ dan inti Dijkstra dari prototipe satu lantai.
 | `tidak_terpakai_sementara/` | Karantina lokal untuk artefak yang sudah terbukti lepas dari alur aktif |
 | [docker](docker) | Definisi image dan konfigurasi Nginx |
 | [docs/development](docs/development) | Panduan setup, rencana induk, dan checklist tiap tahap |
+| [docs/deployment](docs/deployment/README.md) | Panduan deploy Windows/Linux (Docker & Podman), backup, dan tunneling Pangolin |
 | [docs/agent-memory](docs/agent-memory) | Memo teknis dan bukti verifikasi |
 
 Folder karantina muncul setelah ada artefak yang dipindahkan. Isinya diabaikan

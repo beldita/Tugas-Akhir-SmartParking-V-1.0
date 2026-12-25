@@ -1,5 +1,13 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-26 · Skrip Setup Linux (Docker & Podman) + Dukungan Reverse Proxy / Pangolin
+
+- Menambahkan [setup-smart-parking.sh](../../setup-smart-parking.sh) dan [smart-parking.sh](../../smart-parking.sh) sebagai versi Linux dari skrip `.bat` dengan auto-deteksi Docker & Podman (rootless/rootful, SELinux Enforcing, `podman compose`/`podman-compose`, fallback tunggu layanan tanpa `--wait`, izin `644` pada `backend/laravel/.env`, izin tulis `storage`/`bootstrap/cache` untuk worker `php-fpm`, serta pelestarian `APP_URL` kustom saat re-run).
+- Memperbarui [docker-compose.yml](../../docker-compose.yml), [.env.example](../../.env.example), dan Dockerfile layanan agar memakai nama image penuh `docker.io/...` dan `PARKING_WEB_BIND` (default `0.0.0.0`).
+- Menambahkan `$middleware->trustProxies(at: '*')` di [backend/laravel/bootstrap/app.php](../../backend/laravel/bootstrap/app.php) agar Laravel mengenali HTTPS dari reverse proxy / Pangolin.
+- Mendokumentasikan setup Linux (Docker & Podman) serta panduan tunneling Pangolin di [docs/deployment/README.md](../deployment/README.md) dan menautkannya dari [README.md](../../README.md).
+- Verifikasi: `bash -n setup-smart-parking.sh`, `bash -n smart-parking.sh`, `make check` (5 tes routing Python + `docker compose config --quiet`), dan uji mock Podman + SELinux Enforcing. Pengujian penuh terhadap Podman dilakukan oleh pengguna di server Linux target (mengonfirmasi HTTP 200 setelah `chmod 644 backend/laravel/.env` dan `PARKING_WEB_BIND`).
+
 ## 2026-12-21 · Perbaikan Bug Simulasi Stuck `WAITING_FOR_MEASUREMENT` di Laptop Baru (`QUEUE_CONNECTION=redis` vs `database`)
 
 - **Root cause**: [PlanDriverRoute.php](../../backend/laravel/app/Jobs/PlanDriverRoute.php) mengirim job rute secara eksplisit ke koneksi **`database`** (`$this->onConnection('database')->onQueue('parking')`), sedangkan [setup-smart-parking.bat](../../setup-smart-parking.bat) sebelumnya menyetel `QUEUE_CONNECTION=redis` dan [SystemCheckController.php](../../backend/laravel/app/Http/Controllers/Api/SystemCheckController.php), [ManualSensorSimulatorController.php](../../backend/laravel/app/Http/Controllers/Api/ManualSensorSimulatorController.php), serta `queue-worker` di [docker-compose.yml](../../docker-compose.yml) memanggil `queue:work` tanpa argumen koneksi `database`. Akibatnya job rute tertinggal di tabel PostgreSQL `jobs` dan sesi tetap `WAITING_FOR_MEASUREMENT`.
