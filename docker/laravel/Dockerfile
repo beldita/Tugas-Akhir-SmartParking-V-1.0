@@ -1,4 +1,4 @@
-FROM php:8.4-fpm-alpine
+FROM docker.io/library/php:8.4-fpm-alpine
 
 RUN apk add --no-cache \
     libpng \
@@ -19,7 +19,7 @@ RUN apk add --no-cache pcre-dev $PHPIZE_DEPS \
     && docker-php-ext-enable redis \
     && apk del pcre-dev $PHPIZE_DEPS
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=docker.io/library/composer:latest /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 

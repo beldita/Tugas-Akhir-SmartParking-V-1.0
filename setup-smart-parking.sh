@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Smart Parking IoT - Linux One-Click Setup
+# Smart Parking IoT - Linux One-Click Setup (Docker & Podman Compatible)
 # Versi Linux dari setup-smart-parking.bat
+# Tip: set CONTAINER_ENGINE=podman atau CONTAINER_ENGINE=docker untuk memaksa runtime tertentu.
 
 SCRIPT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 cd "$SCRIPT_ROOT"
@@ -32,6 +33,15 @@ TOTAL_STEPS=11
 SETUP_START_TS=$(date +%s)
 CURRENT_BG_PID=""
 TMP_FILES=()
+
+# Variabel runtime container (diisi oleh detect_container_runtime)
+ENGINE_BIN=""
+IS_PODMAN=false
+IS_ROOTLESS_PODMAN=false
+SELINUX_ENFORCING=false
+COMPOSE_SUPPORTS_WAIT=false
+COMPOSE_CMD=()
+COMPOSE_FILES=()
 
 cleanup() {
     if [[ -n "$CURRENT_BG_PID" ]] && kill -0 "$CURRENT_BG_PID" 2>/dev/null; then
@@ -97,7 +107,6 @@ read_dotenv_value() {
                 }
             }
         ' "$file_path")
-        # Hapus tanda kutip pembungkus jika ada
         val="${val#\"}"
         val="${val%\"}"
         val="${val#\'}"
@@ -217,27 +226,178 @@ http_check() {
     fi
 }
 
+detect_container_runtime() {
+    local requested="${CONTAINER_ENGINE:-auto}"
+
+    if [[ "$requested" == "docker" ]]; then
+        if ! command -v docker >/dev/null 2>&1; then
+            echo "${C_RED}[ERROR] CONTAINER_ENGINE=docker dipilih, tetapi perintah 'docker' tidak ditemukan.${C_RESET}"
+            exit 1
+        fi
+        ENGINE_BIN="docker"
+    elif [[ "$requested" == "podman" ]]; then
+        if ! command -v podman >/dev/null 2>&1; then
+            echo "${C_RED}[ERROR] CONTAINER_ENGINE=podman dipilih, tetapi perintah 'podman' tidak ditemukan.${C_RESET}"
+            exit 1
+        fi
+        ENGINE_BIN="podman"
+    else
+        if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+            ENGINE_BIN="docker"
+        elif command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
+            ENGINE_BIN="podman"
+        elif command -v docker >/dev/null 2>&1; then
+            ENGINE_BIN="docker"
+        elif command -v podman >/dev/null 2>&1; then
+            ENGINE_BIN="podman"
+        else
+            echo "${C_RED}[ERROR] Docker maupun Podman tidak ditemukan. Pasang Docker Engine atau Podman terlebih dahulu.${C_RESET}"
+            exit 1
+        fi
+    fi
+
+    if ! "$ENGINE_BIN" info >/dev/null 2>&1; then
+        echo "${C_RED}[ERROR] Runtime '${ENGINE_BIN}' belum siap atau tidak dapat diakses.${C_RESET}"
+        if [[ "$ENGINE_BIN" == "docker" ]]; then
+            echo "${C_YELLOW}Hint: jalankan 'sudo systemctl start docker' atau tambahkan user ke grup docker ('sudo usermod -aG docker \$USER' lalu login ulang).${C_RESET}"
+        else
+            echo "${C_YELLOW}Hint: pastikan Podman berjalan (mis. 'podman system migrate' atau 'systemctl --user enable --now podman.socket').${C_RESET}"
+        fi
+        exit 1
+    fi
+
+    # Deteksi apakah engine sebenarnya Podman (termasuk shim podman-docker)
+    if [[ "$ENGINE_BIN" == "podman" ]] || "$ENGINE_BIN" --version 2>&1 | grep -qi "podman"; then
+        IS_PODMAN=true
+        local rootless_flag=""
+        if command -v podman >/dev/null 2>&1; then
+            rootless_flag=$(podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null || true)
+        fi
+        if [[ "$rootless_flag" == "true" ]] || { [[ -z "$rootless_flag" ]] && [[ "$(id -u)" -ne 0 ]]; }; then
+            IS_ROOTLESS_PODMAN=true
+        fi
+    fi
+
+    # Deteksi SELinux Enforcing (Fedora/RHEL/CentOS/Rocky/Alma)
+    if command -v getenforce >/dev/null 2>&1 && [[ "$(getenforce 2>/dev/null || true)" == "Enforcing" ]]; then
+        SELINUX_ENFORCING=true
+    fi
+
+    # Deteksi tool Compose
+    if [[ "$ENGINE_BIN" == "podman" ]]; then
+        if podman compose version >/dev/null 2>&1; then
+            COMPOSE_CMD=(podman compose)
+        elif command -v podman-compose >/dev/null 2>&1; then
+            COMPOSE_CMD=(podman-compose)
+        else
+            echo "${C_RED}[ERROR] 'podman compose' maupun 'podman-compose' tidak ditemukan.${C_RESET}"
+            echo "${C_YELLOW}Hint: pasang 'podman-compose' atau 'docker-compose' (lalu aktifkan 'systemctl --user enable --now podman.socket').${C_RESET}"
+            exit 1
+        fi
+    else
+        if docker compose version >/dev/null 2>&1; then
+            COMPOSE_CMD=(docker compose)
+        elif [[ "$IS_PODMAN" == "true" ]] && command -v podman-compose >/dev/null 2>&1; then
+            COMPOSE_CMD=(podman-compose)
+        else
+            echo "${C_RED}[ERROR] Docker Compose v2 ('docker compose') tidak ditemukan.${C_RESET}"
+            exit 1
+        fi
+    fi
+
+    # Cek dukungan flag --wait (docker compose v2 mendukung; beberapa versi podman-compose tidak)
+    if "${COMPOSE_CMD[@]}" up --help 2>&1 | grep -q -- '--wait'; then
+        COMPOSE_SUPPORTS_WAIT=true
+    fi
+}
+
+setup_compose_files() {
+    COMPOSE_FILES=(-f "$SCRIPT_ROOT/docker-compose.yml")
+    if [[ "$IS_PODMAN" == "true" && "$SELINUX_ENFORCING" == "true" ]]; then
+        local override_file
+        override_file="$(mktemp --suffix=.yml)"
+        TMP_FILES+=("$override_file")
+        cat > "$override_file" <<'EOF'
+services:
+  laravel:
+    security_opt:
+      - label=disable
+  nginx:
+    security_opt:
+      - label=disable
+  algorithm:
+    security_opt:
+      - label=disable
+  queue-worker:
+    security_opt:
+      - label=disable
+EOF
+        COMPOSE_FILES+=(-f "$override_file")
+        echo "${C_CYAN}- SELinux Enforcing terdeteksi pada Podman: override 'label=disable' diterapkan otomatis.${C_RESET}"
+    fi
+}
+
+compose_exec() {
+    "${COMPOSE_CMD[@]}" "${COMPOSE_FILES[@]}" "$@"
+}
+
+wait_for_core_services() {
+    local timeout_sec=${1:-120}
+    local start_ts
+    start_ts=$(date +%s)
+    echo "${C_CYAN}- Menunggu layanan inti (postgres, redis, laravel, algorithm) siap...${C_RESET}"
+
+    while true; do
+        local pg_ok=false
+        local redis_ok=false
+        local laravel_ok=false
+        local algo_ok=false
+
+        if compose_exec exec -T postgres pg_isready -U "$PG_USER" -d "$PG_DB" >/dev/null 2>&1; then
+            pg_ok=true
+        fi
+        if compose_exec exec -T redis redis-cli ping 2>/dev/null | grep -q "PONG"; then
+            redis_ok=true
+        fi
+        if compose_exec exec -T laravel php -v >/dev/null 2>&1; then
+            laravel_ok=true
+        fi
+        if http_check "http://localhost:${PLANNER_PORT}/health" 2>/dev/null | grep -Eq '^[23]'; then
+            algo_ok=true
+        fi
+
+        if [[ "$pg_ok" == "true" && "$redis_ok" == "true" && "$laravel_ok" == "true" && "$algo_ok" == "true" ]]; then
+            echo "${C_GREEN}- Semua layanan inti siap.${C_RESET}"
+            return 0
+        fi
+
+        local elapsed=$(( $(date +%s) - start_ts ))
+        if (( elapsed >= timeout_sec )); then
+            echo "${C_YELLOW}[WARNING] Batas waktu tunggu (${timeout_sec}s) tercapai (pg:${pg_ok}, redis:${redis_ok}, laravel:${laravel_ok}, algorithm:${algo_ok}). Melanjutkan...${C_RESET}"
+            return 0
+        fi
+        sleep 2
+    done
+}
+
 echo "${C_CYAN}========================================================${C_RESET}"
 echo "${C_CYAN}   SMART PARKING IOT - LINUX ONE-CLICK SETUP${C_RESET}"
+echo "${C_CYAN}   (Mendukung Docker & Podman)${C_RESET}"
 echo "${C_CYAN}========================================================${C_RESET}"
 echo ""
 
-# 1. Cek Docker Engine & Docker Compose
-show_step_progress 1 "Memeriksa Docker Engine & Docker Compose..."
-if ! command -v docker >/dev/null 2>&1; then
-    echo "${C_RED}[ERROR] Perintah 'docker' tidak ditemukan. Silakan pasang Docker Engine terlebih dahulu.${C_RESET}"
-    exit 1
+# 1. Cek Container Engine (Docker / Podman) & Compose
+show_step_progress 1 "Memeriksa Container Engine (Docker / Podman) & Compose..."
+detect_container_runtime
+if [[ "$IS_PODMAN" == "true" ]]; then
+    if [[ "$IS_ROOTLESS_PODMAN" == "true" ]]; then
+        echo "${C_GREEN}- Runtime: Podman (rootless) | Compose: ${COMPOSE_CMD[*]}${C_RESET}"
+    else
+        echo "${C_GREEN}- Runtime: Podman (rootful) | Compose: ${COMPOSE_CMD[*]}${C_RESET}"
+    fi
+else
+    echo "${C_GREEN}- Runtime: Docker | Compose: ${COMPOSE_CMD[*]}${C_RESET}"
 fi
-if ! docker info >/dev/null 2>&1; then
-    echo "${C_RED}[ERROR] Docker daemon belum berjalan atau user belum punya izin akses Docker.${C_RESET}"
-    echo "${C_YELLOW}Hint: jalankan 'sudo systemctl start docker' atau tambahkan user ke grup docker ('sudo usermod -aG docker \$USER' lalu login ulang).${C_RESET}"
-    exit 1
-fi
-if ! docker compose version >/dev/null 2>&1; then
-    echo "${C_RED}[ERROR] Docker Compose v2 ('docker compose') tidak ditemukan.${C_RESET}"
-    exit 1
-fi
-echo "${C_GREEN}- Docker Engine & Compose OK.${C_RESET}"
 echo ""
 
 # 2. Arsitektur Direktori
@@ -252,7 +412,7 @@ mkdir -p \
 echo "${C_GREEN}- Direktori siap.${C_RESET}"
 echo ""
 
-# 3. Root .env untuk Docker Compose
+# 3. Root .env untuk Compose
 show_step_progress 3 "Menyiapkan konfigurasi root (.env)..."
 ROOT_ENV_PATH="$SCRIPT_ROOT/.env"
 ROOT_ENV_EXAMPLE_PATH="$SCRIPT_ROOT/.env.example"
@@ -269,12 +429,21 @@ else
     echo "${C_GRAY}- Root .env sudah ada.${C_RESET}"
 fi
 
-# Di Linux, sesuaikan PARKING_UID & PARKING_GID dengan pemilik direktori/user saat ini agar bind mount bisa ditulis
+# Di Podman rootless, UID/GID 0:0 di dalam container dipetakan langsung ke user host aktif.
+# Di Docker / Podman rootful, pakai UID/GID user Linux aktif agar bind mount tetap milik user.
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
-set_dotenv_key "$ROOT_ENV_PATH" "PARKING_UID" "$HOST_UID" false
-set_dotenv_key "$ROOT_ENV_PATH" "PARKING_GID" "$HOST_GID" false
-echo "${C_GREEN}- PARKING_UID=${HOST_UID} dan PARKING_GID=${HOST_GID} disetel sesuai user Linux aktif.${C_RESET}"
+if [[ "$IS_ROOTLESS_PODMAN" == "true" ]]; then
+    CONTAINER_UID="0"
+    CONTAINER_GID="0"
+    echo "${C_GREEN}- PARKING_UID=0 dan PARKING_GID=0 disetel untuk kompatibilitas Podman rootless (dipetakan ke host ${HOST_UID}:${HOST_GID}).${C_RESET}"
+else
+    CONTAINER_UID="$HOST_UID"
+    CONTAINER_GID="$HOST_GID"
+    echo "${C_GREEN}- PARKING_UID=${CONTAINER_UID} dan PARKING_GID=${CONTAINER_GID} disetel sesuai user Linux aktif.${C_RESET}"
+fi
+set_dotenv_key "$ROOT_ENV_PATH" "PARKING_UID" "$CONTAINER_UID" false
+set_dotenv_key "$ROOT_ENV_PATH" "PARKING_GID" "$CONTAINER_GID" false
 
 PG_USER=$(read_dotenv_value "$ROOT_ENV_PATH" "POSTGRES_USER" "root")
 PG_PASS=$(read_dotenv_value "$ROOT_ENV_PATH" "POSTGRES_PASSWORD" "root")
@@ -286,7 +455,7 @@ MQTT_WS_PORT=$(read_dotenv_value "$ROOT_ENV_PATH" "PARKING_MQTT_WS_PORT" "8085")
 EMQX_PORT=$(read_dotenv_value "$ROOT_ENV_PATH" "PARKING_EMQX_DASHBOARD_PORT" "18084")
 echo ""
 
-# 4. Konfigurasi Docker Compose (fallback jika file belum ada)
+# 4. Konfigurasi Compose (fallback jika file belum ada)
 show_step_progress 4 "Menyiapkan konfigurasi Infrastruktur (docker-compose.yml)..."
 COMPOSE_PATH="$SCRIPT_ROOT/docker-compose.yml"
 if [[ ! -f "$COMPOSE_PATH" ]]; then
@@ -296,7 +465,7 @@ name: smartparking-bela
 services:
   # 1. RELATIONAL DATABASE
   postgres:
-    image: postgres:15-alpine
+    image: docker.io/library/postgres:15-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-root}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
@@ -315,7 +484,7 @@ services:
 
   # 2. IN-MEMORY CACHE & QUEUE (CRITICAL FOR IOT)
   redis:
-    image: redis:7-alpine
+    image: docker.io/library/redis:7-alpine
     volumes:
       - redisdata:/data
     networks:
@@ -329,7 +498,7 @@ services:
 
   # 3. MQTT BROKER (IOT COMMUNICATION)
   emqx:
-    image: emqx/emqx:5.3.0
+    image: docker.io/emqx/emqx:5.3.0
     environment:
       TZ: Asia/Jakarta
     ports:
@@ -370,7 +539,7 @@ services:
 
   # 5. WEB SERVER (NGINX)
   nginx:
-    image: nginx:alpine
+    image: docker.io/library/nginx:alpine
     environment:
       TZ: Asia/Jakarta
     ports:
@@ -458,6 +627,7 @@ EOF
 else
     echo "${C_GRAY}- docker-compose.yml sudah ada.${C_RESET}"
 fi
+setup_compose_files
 echo ""
 
 # 5. Dockerfiles & Configs (fallback jika belum ada)
@@ -466,7 +636,7 @@ show_step_progress 5 "Memeriksa Dockerfiles & konfigurasi layanan..."
 LARAVEL_DOCKER_PATH="$SCRIPT_ROOT/docker/laravel/Dockerfile"
 if [[ ! -f "$LARAVEL_DOCKER_PATH" ]]; then
     cat > "$LARAVEL_DOCKER_PATH" <<'EOF'
-FROM php:8.4-fpm-alpine
+FROM docker.io/library/php:8.4-fpm-alpine
 
 RUN apk add --no-cache \
     libpng \
@@ -487,7 +657,7 @@ RUN apk add --no-cache pcre-dev $PHPIZE_DEPS \
     && docker-php-ext-enable redis \
     && apk del pcre-dev $PHPIZE_DEPS
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=docker.io/library/composer:latest /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 EOF
@@ -522,7 +692,7 @@ fi
 PYTHON_DOCKER_PATH="$SCRIPT_ROOT/docker/python/Dockerfile"
 if [[ ! -f "$PYTHON_DOCKER_PATH" ]]; then
     cat > "$PYTHON_DOCKER_PATH" <<'EOF'
-FROM python:3.11-slim
+FROM docker.io/library/python:3.11-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 COPY algorithm/requirements.txt .
@@ -548,6 +718,16 @@ fi
 echo "${C_GREEN}- Konfigurasi Dockerfiles siap.${C_RESET}"
 echo ""
 
+# Opsi bind mount & user untuk perintah `run` container sekali pakai (Composer/Node)
+VOL_SUFFIX=""
+if [[ "$IS_PODMAN" == "true" && "$SELINUX_ENFORCING" == "true" ]]; then
+    VOL_SUFFIX=":Z"
+fi
+RUN_USER_ARGS=()
+if [[ "$IS_ROOTLESS_PODMAN" == "false" ]]; then
+    RUN_USER_ARGS=(-u "${HOST_UID}:${HOST_GID}")
+fi
+
 # 6. Inisialisasi Backend Framework (Laravel 12)
 show_step_progress 6 "Memeriksa source code Backend (Laravel 12)..."
 LARAVEL_DIR="$SCRIPT_ROOT/backend/laravel"
@@ -555,9 +735,12 @@ ARTISAN_PATH="$LARAVEL_DIR/artisan"
 if [[ -f "$ARTISAN_PATH" ]]; then
     echo "${C_GREEN}- Source code Laravel ditemukan.${C_RESET}"
 else
-    echo "${C_CYAN}- Mengunduh Laravel skeleton via Composer Docker...${C_RESET}"
-    docker run --rm -u "${HOST_UID}:${HOST_GID}" -e COMPOSER_HOME=/tmp/composer \
-        -v "$SCRIPT_ROOT/backend:/app" composer \
+    echo "${C_CYAN}- Mengunduh Laravel skeleton via Composer container (${ENGINE_BIN})...${C_RESET}"
+    "$ENGINE_BIN" run --rm "${RUN_USER_ARGS[@]}" \
+        -e COMPOSER_HOME=/tmp/composer \
+        -e COMPOSER_ALLOW_SUPERUSER=1 \
+        -v "${SCRIPT_ROOT}/backend:/app${VOL_SUFFIX}" \
+        docker.io/library/composer:latest \
         sh -c "composer create-project 'laravel/laravel:^12.0' /tmp/laravel --prefer-dist && mkdir -p /app/laravel && cp -r /tmp/laravel/. /app/laravel/"
     if [[ ! -f "$ARTISAN_PATH" ]]; then
         echo "${C_RED}[ERROR] Gagal mengunduh Laravel. Cek koneksi internet Anda.${C_RESET}"
@@ -605,35 +788,41 @@ else
 fi
 echo ""
 
-# 8. Build & Jalankan Layanan Inti Docker (tanpa queue-worker dulu agar tidak crash sebelum composer install)
-show_step_progress 8 "Membangun dan menjalankan layanan inti Docker..."
-run_tracked "Docker Compose Up" \
-    docker compose up -d --build --wait --wait-timeout 120 \
-    postgres redis emqx laravel nginx algorithm mqtt-subscriber
+# 8. Build & Jalankan Layanan Inti (tanpa queue-worker dulu agar tidak crash sebelum composer install)
+show_step_progress 8 "Membangun dan menjalankan layanan inti (${ENGINE_BIN})..."
+CORE_SERVICES=(postgres redis emqx laravel nginx algorithm mqtt-subscriber)
+if [[ "$COMPOSE_SUPPORTS_WAIT" == "true" ]]; then
+    run_tracked "Compose Up" \
+        compose_exec up -d --build --wait --wait-timeout 120 "${CORE_SERVICES[@]}"
+else
+    run_tracked "Compose Up" \
+        compose_exec up -d --build "${CORE_SERVICES[@]}"
+    wait_for_core_services 120
+fi
 echo ""
 
 # 9. Dependensi PHP, APP_KEY, Migrasi, Seeder Topologi 2 Lantai & Queue Worker
 show_step_progress 9 "Memasang dependensi Laravel, migrasi, seeder topologi, dan queue-worker..."
-docker compose exec -T -u 0:0 laravel sh -c \
-    "mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chown -R ${HOST_UID}:${HOST_GID} storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache" \
+compose_exec exec -T -u 0:0 laravel sh -c \
+    "mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chown -R ${CONTAINER_UID}:${CONTAINER_GID} storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache" \
     2>/dev/null || true
 
-COMPOSER_ARGS=(compose exec -T)
-if [[ "$HOST_UID" == "0" ]]; then
-    COMPOSER_ARGS+=(-e COMPOSER_ALLOW_SUPERUSER=1)
+COMPOSER_EXEC_ARGS=(exec -T)
+if [[ "$CONTAINER_UID" == "0" ]]; then
+    COMPOSER_EXEC_ARGS+=(-e COMPOSER_ALLOW_SUPERUSER=1)
 fi
-COMPOSER_ARGS+=(laravel composer install --no-interaction)
+COMPOSER_EXEC_ARGS+=(laravel composer install --no-interaction)
 
-run_tracked "Composer Install" docker "${COMPOSER_ARGS[@]}"
+run_tracked "Composer Install" compose_exec "${COMPOSER_EXEC_ARGS[@]}"
 
 if ! grep -Eq '^APP_KEY=[[:space:]]*[^[:space:]]+' "$LARAVEL_ENV_PATH"; then
-    docker compose exec -T laravel php artisan key:generate --force
+    compose_exec exec -T laravel php artisan key:generate --force
 fi
 
-docker compose exec -T laravel php artisan migrate --force
+compose_exec exec -T laravel php artisan migrate --force
 
 # Jalankan RealTwoFloorGarageSeeder otomatis jika database slot masih kosong
-SLOT_COUNT=$(docker compose exec -T laravel php <<'PHP' 2>/dev/null | tr -d '[:space:]' || true
+SLOT_COUNT=$(compose_exec exec -T laravel php <<'PHP' 2>/dev/null | tr -d '[:space:]' || true
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
@@ -645,14 +834,14 @@ PHP
 if [[ "$SLOT_COUNT" == "0" ]]; then
     echo "${C_CYAN}- Database slot masih kosong. Menjalankan RealTwoFloorGarageSeeder (L1 A-H, L2 I-P, 32 sensor)...${C_RESET}"
     run_tracked "Seed Topologi 2 Lantai" \
-        docker compose exec -T laravel php artisan db:seed --class=RealTwoFloorGarageSeeder --force
+        compose_exec exec -T laravel php artisan db:seed --class=RealTwoFloorGarageSeeder --force
     echo "${C_GREEN}- Seeder topologi 2 lantai selesai.${C_RESET}"
 else
     echo "${C_GRAY}- Topologi sudah terisi (${SLOT_COUNT:-?} slot). Melewati seeder agar data tidak tertimpa.${C_RESET}"
 fi
 
 # Buat akun staff/operator default otomatis jika tabel users masih kosong
-OP_SEED_RESULT=$(docker compose exec -T laravel php <<'PHP' 2>/dev/null | tr -d '[:space:]' || true
+OP_SEED_RESULT=$(compose_exec exec -T laravel php <<'PHP' 2>/dev/null | tr -d '[:space:]' || true
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
@@ -680,10 +869,15 @@ else
 fi
 
 # Jalankan queue-worker setelah vendor/, .env, dan migrasi siap
-run_tracked "Start Queue Worker" \
-    docker compose up -d --build --wait --wait-timeout 60 queue-worker
+if [[ "$COMPOSE_SUPPORTS_WAIT" == "true" ]]; then
+    run_tracked "Start Queue Worker" \
+        compose_exec up -d --build --wait --wait-timeout 60 queue-worker
+else
+    run_tracked "Start Queue Worker" \
+        compose_exec up -d --build queue-worker
+fi
 
-docker compose ps
+compose_exec ps
 echo "${C_GREEN}- Backend, database, dan queue-worker siap.${C_RESET}"
 echo ""
 
@@ -698,10 +892,10 @@ if command -v npm >/dev/null 2>&1; then
     fi
     run_tracked "Vite Build" bash -c 'cd "$1" && npm run build' _ "$LARAVEL_DIR"
 else
-    echo "${C_CYAN}- npm lokal tidak ditemukan. Membangun aset via Docker (node:20-alpine)...${C_RESET}"
-    run_tracked "Vite Build (Docker)" \
-        docker run --rm -u "${HOST_UID}:${HOST_GID}" -e HOME=/tmp \
-        -v "${LARAVEL_DIR}:/app" -w /app node:20-alpine \
+    echo "${C_CYAN}- npm lokal tidak ditemukan. Membangun aset via ${ENGINE_BIN} (node:20-alpine)...${C_RESET}"
+    run_tracked "Vite Build (${ENGINE_BIN})" \
+        "$ENGINE_BIN" run --rm "${RUN_USER_ARGS[@]}" -e HOME=/tmp \
+        -v "${LARAVEL_DIR}:/app${VOL_SUFFIX}" -w /app docker.io/library/node:20-alpine \
         sh -c "if [ -f package-lock.json ]; then npm ci; else npm install --no-package-lock; fi && npm run build"
 fi
 echo "${C_GREEN}- Aset frontend berhasil dibangun (backend/laravel/public/build).${C_RESET}"
@@ -715,13 +909,13 @@ PLANNER_URL="http://localhost:${PLANNER_PORT}/health"
 if WEB_STATUS=$(http_check "$WEB_URL" 2>/dev/null) && [[ "$WEB_STATUS" =~ ^[23] ]]; then
     echo "${C_GREEN}- Web Laravel OK (HTTP ${WEB_STATUS}): ${WEB_URL}${C_RESET}"
 else
-    echo "${C_YELLOW}[WARNING] Web Laravel belum merespons di ${WEB_URL}. Cek 'docker compose logs nginx laravel'.${C_RESET}"
+    echo "${C_YELLOW}[WARNING] Web Laravel belum merespons di ${WEB_URL}. Cek '${COMPOSE_CMD[*]} logs nginx laravel'.${C_RESET}"
 fi
 
 if PLANNER_STATUS=$(http_check "$PLANNER_URL" 2>/dev/null) && [[ "$PLANNER_STATUS" =~ ^[23] ]]; then
     echo "${C_GREEN}- Algorithm FastAPI OK (HTTP ${PLANNER_STATUS}): ${PLANNER_URL}${C_RESET}"
 else
-    echo "${C_YELLOW}[WARNING] Algorithm FastAPI belum merespons di ${PLANNER_URL}. Cek 'docker compose logs algorithm'.${C_RESET}"
+    echo "${C_YELLOW}[WARNING] Algorithm FastAPI belum merespons di ${PLANNER_URL}. Cek '${COMPOSE_CMD[*]} logs algorithm'.${C_RESET}"
 fi
 
 TOTAL_ELAPSED=$(format_elapsed $(( $(date +%s) - SETUP_START_TS )))
@@ -731,6 +925,9 @@ echo "${C_GREEN}[####################] 100% | Setup selesai dalam ${TOTAL_ELAPSE
 echo "${C_GREEN}========================================================${C_RESET}"
 echo "${C_GREEN}   SMART PARKING IOT BERHASIL DISIAPKAN!${C_RESET}"
 echo "${C_GREEN}========================================================${C_RESET}"
+echo "[Container Runtime]"
+echo "Engine / Compose    : ${ENGINE_BIN} / ${COMPOSE_CMD[*]}"
+echo ""
 echo "[Web & API]"
 echo "Halaman Pengemudi   : ${WEB_URL}/"
 echo "Simulasi / Preview  : ${WEB_URL}/preview"
@@ -738,7 +935,7 @@ echo "Panel Operator      : ${WEB_URL}/operator"
 echo "Login Operator      : operator@smartparking.local / password123 (default baru)"
 echo "Algorithm Health    : ${PLANNER_URL}"
 echo ""
-echo "[Data Layer (Internal Docker)]"
+echo "[Data Layer (Internal Network)]"
 echo "PostgreSQL          : postgres:5432 (DB: ${PG_DB})"
 echo "Redis Cache/Queue   : redis:6379"
 echo ""
