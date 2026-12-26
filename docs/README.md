@@ -8,7 +8,7 @@ sesuai pekerjaan Anda. Diagram Mermaid dapat dibaca langsung di GitHub.
 | Dokumen | Cakupan |
 | --- | --- |
 | [Use case dan flowchart](software/alur-pengguna.md) | Aktor, batas sistem, navigasi pengemudi, reroute dan arsitektur layanan |
-| [Integrasi MQTT dan API](software/integrasi.md) | Topik, status sensor, API sesi, alur data, seed, dan uji integrasi |
+| [Integrasi MQTT dan API](software/integrasi.md) | Topik, status sensor, API sesi, alur data, [call flow MQTT](software/integrasi.md#call-flow-mqtt), dan uji integrasi |
 | [Basis data](software/basis-data.md) | ERD, relasi FK, kamus data, constraint dan sumber DDL |
 
 ## Hardware

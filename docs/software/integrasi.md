@@ -31,6 +31,61 @@ waktu ISO 8601 dengan zona waktu, dan `source`, misalnya `simulator`. Saat retry
 Ingest mendeduplikasi `event_id`, menyimpan histori dan menerapkan observasi yang
 lebih baru. Timeout hardware tidak dianggap CLEAR atau AVAILABLE.
 
+## Call flow MQTT
+
+~~~mermaid
+sequenceDiagram
+    participant D as ESP32 atau simulator
+    participant B as EMQX
+    participant S as Subscriber Python
+    participant L as Laravel
+    participant DB as PostgreSQL
+    participant W as Worker parking
+    participant F as FastAPI
+    actor U as Pengemudi
+
+    S->>B: SUBSCRIBE topik telemetri, QoS 1
+    D->>B: PUBLISH event_id, observed_at, source dan data sensor
+    opt Publish perangkat memakai QoS 1
+        B-->>D: PUBACK penerimaan di broker
+    end
+    B->>S: Teruskan pesan telemetri
+    S->>L: POST /api/telemetry/sensors dengan sensor_code dari topik
+    alt Observasi valid
+        L->>DB: Deduplikasi event_id dan simpan event baru
+        opt Observasi baru mengubah kondisi operasional
+            L->>DB: Perbarui status atau posisi sesuai jenis sensor
+            opt Sesi perlu direncanakan ulang
+                L->>W: Jadwalkan job parking
+            end
+        end
+        L-->>S: HTTP 2xx, termasuk laporan duplikat jika sudah diproses
+        S-->>B: ACK delivery jika QoS 1
+    else HTTP 400 atau 422
+        L-->>S: Payload ditolak
+        S-->>B: ACK delivery jika QoS 1, catat penolakan
+    else Kegagalan sementara atau respons HTTP lain
+        L-->>S: Permintaan gagal
+        Note over S,B: Subscriber tidak mengirim ACK
+    end
+    opt Ada job parking
+        W->>F: Minta perhitungan rute dengan snapshot terbaru
+        F-->>W: Slot dan rute atau NO_ROUTE
+        W->>DB: Simpan revisi rute dan status sesi
+    end
+    U->>L: GET /api/parking/sessions/{session} dengan token
+    L->>DB: Baca status sesi dan revisi
+    L-->>U: Tampilkan keadaan terbaru
+~~~
+
+`MEASURED` dapat memulai perencanaan sesi yang menunggu di gerbang. LDR
+memperbarui okupansi slot. `BLOCKED` atau `CLEAR` dapat memicu perhitungan ulang
+sesi yang terdampak, sedangkan `PASSING` digunakan untuk melacak kendaraan
+tanpa memblokir jalur. PUBACK dari EMQX ke perangkat mengonfirmasi penerimaan
+oleh broker. Bukti bahwa observasi diterapkan dapat diperiksa di respons HTTP
+ingest dan riwayat aplikasi. [Kode subscriber](../../algorithm/worker/subscriber.py)
+· [Layanan ingest](../../backend/laravel/app/Services/SensorTelemetry.php)
+
 ## API pengguna
 
 | Metode dan path | Fungsi |
