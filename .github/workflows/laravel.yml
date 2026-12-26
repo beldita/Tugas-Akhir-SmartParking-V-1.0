@@ -1,0 +1,53 @@
+name: Laravel Quality
+
+on:
+  push:
+    paths: ["backend/laravel/**", "docker/laravel/**", "docker-compose.yml", ".github/workflows/laravel.yml"]
+  pull_request:
+    paths: ["backend/laravel/**", "docker/laravel/**", "docker-compose.yml", ".github/workflows/laravel.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: smart_parking_test
+          POSTGRES_USER: smartparking
+          POSTGRES_PASSWORD: smartparking
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U smartparking -d smart_parking_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: backend/laravel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: pdo_pgsql }
+      - run: composer install --prefer-dist --no-progress
+      - run: vendor/bin/pint --test
+      - run: php artisan test
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: smart_parking_test
+          DB_USERNAME: smartparking
+          DB_PASSWORD: smartparking
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: backend/laravel/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+
+  integration:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build laravel algorithm
+      - run: SMART_PARKING_E2E=1 sh scripts/verify-smart-parking.sh
+      - if: failure()
+        run: docker compose logs --no-color

@@ -11,7 +11,7 @@ RUN apk add --no-cache \
     bash
 
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_mysql pdo_pgsql gd zip
+    && docker-php-ext-install pdo pdo_mysql pdo_pgsql gd zip pcntl
 
 # Install Redis extension for PHP
 RUN apk add --no-cache pcre-dev $PHPIZE_DEPS \

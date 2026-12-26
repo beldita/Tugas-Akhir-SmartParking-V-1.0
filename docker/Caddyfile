@@ -1,0 +1,6 @@
+{$APP_DOMAIN} {
+    encode zstd gzip
+    handle /app/* { reverse_proxy reverb:8080 }
+    handle { reverse_proxy nginx:80 }
+    tls {$ACME_EMAIL}
+}

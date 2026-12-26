@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+*.log
+*.pid
+
+# Local state generated when manually running the legacy prototype.
+reference/astar-dijkstra-prototype/path_result.json
+reference/astar-dijkstra-prototype/sensor_state.json
+reference/astar-dijkstra-prototype/vehicle_state.json

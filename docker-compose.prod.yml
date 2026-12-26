@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    env_file: .env.production
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    volumes: ["redis_data:/data"]
+    restart: unless-stopped
+  emqx:
+    image: emqx/emqx:5.3.0
+    volumes: ["emqx_data:/opt/emqx/data", "emqx_log:/opt/emqx/log"]
+    restart: unless-stopped
+  laravel:
+    image: ${LARAVEL_IMAGE}
+    env_file: .env.production
+    depends_on: [postgres, redis]
+    restart: unless-stopped
+  queue:
+    image: ${LARAVEL_IMAGE}
+    env_file: .env.production
+    command: php artisan queue:work --tries=3 --sleep=1
+    depends_on: [laravel]
+    restart: unless-stopped
+  mqtt-consumer:
+    image: ${LARAVEL_IMAGE}
+    env_file: .env.production
+    command: php artisan smart-parking:consume-mqtt
+    depends_on: [emqx, laravel]
+    restart: unless-stopped
+  reverb:
+    image: ${LARAVEL_IMAGE}
+    env_file: .env.production
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    restart: unless-stopped
+  algorithm:
+    image: ${ALGORITHM_IMAGE}
+    restart: unless-stopped
+  nginx:
+    image: nginx:alpine
+    volumes: ["./docker/nginx/default.prod.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [laravel]
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    env_file: .env.production
+    volumes: ["./docker/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
+    depends_on: [nginx, reverb]
+    restart: unless-stopped
+volumes:
+  postgres_data: {}
+  redis_data: {}
+  emqx_data: {}
+  emqx_log: {}
+  caddy_data: {}
+  caddy_config: {}

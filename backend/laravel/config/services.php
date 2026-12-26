@@ -2,6 +2,10 @@
 
 return [
 
+    'parking_algorithm' => [
+        'url' => env('PARKING_ALGORITHM_URL', 'http://algorithm:8001'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

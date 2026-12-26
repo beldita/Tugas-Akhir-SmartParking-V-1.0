@@ -1,0 +1,415 @@
+{
+    "metadata": {
+        "name": "Smart Parking Layout",
+        "updated_at": "2026-10-07T15:20:55.289663+00:00",
+        "graph_version": "2026-08-29-layout-v1"
+    },
+    "nodes": {
+        "A": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 3.0,
+            "length": 5.5,
+            "slot_type": "LARGE",
+            "anchor_node": "N4",
+            "group": "individual"
+        },
+        "B": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 2.8,
+            "length": 4.8,
+            "slot_type": "MEDIUM",
+            "anchor_node": "N5",
+            "group": "G1"
+        },
+        "C": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 3.0,
+            "length": 5.5,
+            "slot_type": "LARGE",
+            "anchor_node": "N5",
+            "group": "G1"
+        },
+        "D": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 2.8,
+            "length": 4.8,
+            "slot_type": "MEDIUM",
+            "anchor_node": "N5",
+            "group": "G1"
+        },
+        "E": {
+            "occupied": 0,
+            "reserved_by_vehicle_id": null,
+            "width": 2.8,
+            "length": 4.8,
+            "slot_type": "MEDIUM",
+            "anchor_node": "N2",
+            "group": "individual"
+        },
+        "F": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 3.0,
+            "length": 5.5,
+            "slot_type": "LARGE",
+            "anchor_node": "N3",
+            "group": "G2"
+        },
+        "G": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 2.8,
+            "length": 4.8,
+            "slot_type": "MEDIUM",
+            "anchor_node": "N3",
+            "group": "G2"
+        },
+        "H": {
+            "occupied": 1,
+            "reserved_by_vehicle_id": null,
+            "width": 3.0,
+            "length": 5.5,
+            "slot_type": "LARGE",
+            "anchor_node": "N3",
+            "group": "G2"
+        }
+    },
+    "road_nodes": {
+        "A": {
+            "coords": [
+                1,
+                6
+            ]
+        },
+        "B": {
+            "coords": [
+                4,
+                6
+            ]
+        },
+        "C": {
+            "coords": [
+                6,
+                6
+            ]
+        },
+        "D": {
+            "coords": [
+                8,
+                6
+            ]
+        },
+        "E": {
+            "coords": [
+                1,
+                1
+            ]
+        },
+        "Entrance": {
+            "coords": [
+                4,
+                0
+            ]
+        },
+        "F": {
+            "coords": [
+                4,
+                1
+            ]
+        },
+        "G": {
+            "coords": [
+                6,
+                1
+            ]
+        },
+        "H": {
+            "coords": [
+                8,
+                1
+            ]
+        },
+        "N2": {
+            "coords": [
+                1,
+                2
+            ]
+        },
+        "N3": {
+            "coords": [
+                6,
+                2
+            ]
+        },
+        "N4": {
+            "coords": [
+                1,
+                5
+            ]
+        },
+        "N5": {
+            "coords": [
+                6,
+                5
+            ]
+        },
+        "N6": {
+            "coords": [
+                1,
+                8
+            ]
+        },
+        "N7": {
+            "coords": [
+                6,
+                8
+            ]
+        }
+    },
+    "edges": [
+        {
+            "edge_id": "A->N4",
+            "from": "A",
+            "to": "N4",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "B->N5",
+            "from": "B",
+            "to": "N5",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "C->N5",
+            "from": "C",
+            "to": "N5",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "D->N5",
+            "from": "D",
+            "to": "N5",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "E->N2",
+            "from": "E",
+            "to": "N2",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "Entrance->N2",
+            "from": "Entrance",
+            "to": "N2",
+            "distance": 5.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "Entrance->N3",
+            "from": "Entrance",
+            "to": "N3",
+            "distance": 7.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "F->N3",
+            "from": "F",
+            "to": "N3",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "G->N3",
+            "from": "G",
+            "to": "N3",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "H->N3",
+            "from": "H",
+            "to": "N3",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N2->E",
+            "from": "N2",
+            "to": "E",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N2->Entrance",
+            "from": "N2",
+            "to": "Entrance",
+            "distance": 5.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N2->N4",
+            "from": "N2",
+            "to": "N4",
+            "distance": 6.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N3->Entrance",
+            "from": "N3",
+            "to": "Entrance",
+            "distance": 7.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N3->F",
+            "from": "N3",
+            "to": "F",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N3->G",
+            "from": "N3",
+            "to": "G",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N3->H",
+            "from": "N3",
+            "to": "H",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N3->N5",
+            "from": "N3",
+            "to": "N5",
+            "distance": 8.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N4->A",
+            "from": "N4",
+            "to": "A",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N4->N2",
+            "from": "N4",
+            "to": "N2",
+            "distance": 6.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N4->N5",
+            "from": "N4",
+            "to": "N5",
+            "distance": 8.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N4->N6",
+            "from": "N4",
+            "to": "N6",
+            "distance": 7.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N5->B",
+            "from": "N5",
+            "to": "B",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N5->C",
+            "from": "N5",
+            "to": "C",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N5->D",
+            "from": "N5",
+            "to": "D",
+            "distance": 1.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N5->N3",
+            "from": "N5",
+            "to": "N3",
+            "distance": 8.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N5->N4",
+            "from": "N5",
+            "to": "N4",
+            "distance": 8.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N5->N7",
+            "from": "N5",
+            "to": "N7",
+            "distance": 8.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N6->N4",
+            "from": "N6",
+            "to": "N4",
+            "distance": 7.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        },
+        {
+            "edge_id": "N7->N5",
+            "from": "N7",
+            "to": "N5",
+            "distance": 8.0,
+            "is_active": true,
+            "direction_type": "TWO_WAY"
+        }
+    ]
+}

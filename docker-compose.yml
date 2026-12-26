@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: smart_parking
       TZ: Asia/Jakarta
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -71,6 +71,46 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    restart: unless-stopped
+
+  queue:
+    build:
+      context: ./docker/laravel
+    command: php artisan queue:work --tries=3
+    volumes:
+      - ./backend/laravel:/var/www
+    networks:
+      - parking_net
+    depends_on:
+      - laravel
+      - redis
+    restart: unless-stopped
+
+  mqtt-consumer:
+    build:
+      context: ./docker/laravel
+    command: php artisan smart-parking:consume-mqtt
+    volumes:
+      - ./backend/laravel:/var/www
+    networks:
+      - parking_net
+    depends_on:
+      - emqx
+      - laravel
+    restart: unless-stopped
+
+  reverb:
+    build:
+      context: ./docker/laravel
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend/laravel:/var/www
+    networks:
+      - parking_net
+    depends_on:
+      - laravel
     restart: unless-stopped
 
   # 5. WEB SERVER (NGINX)

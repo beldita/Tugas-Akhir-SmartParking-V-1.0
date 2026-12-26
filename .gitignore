@@ -1,0 +1,10 @@
+.env
+.env.production
+.env.preproduction
+backups/
+backend/laravel/.env
+backend/laravel/vendor/
+backend/laravel/node_modules/
+backend/laravel/public/build/
+
+/backend/laravel/.en

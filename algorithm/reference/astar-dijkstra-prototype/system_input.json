@@ -1,0 +1,9 @@
+{
+    "vehicle_id": "SIM-WEB-01",
+    "entry_node": "Entrance",
+    "length_m": 4.5,
+    "width_m": 2.0,
+    "vehicle_type": "SMALL",
+    "source": "streamlit-dashboard",
+    "timestamp": "2026-10-07T15:20:55.046780+00:00"
+}

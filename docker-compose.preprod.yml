@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    env_file: .env.preproduction
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["preprod_postgres_data:/var/lib/postgresql/data"]
+  redis:
+    image: redis:7-alpine
+    volumes: ["preprod_redis_data:/data"]
+  emqx:
+    image: emqx/emqx:5.3.0
+    ports: ["1883:1883", "18083:18083"]
+    volumes: ["preprod_emqx_data:/opt/emqx/data", "preprod_emqx_log:/opt/emqx/log"]
+  laravel:
+    build: { context: ., dockerfile: docker/laravel/Dockerfile.prod }
+    image: smartparking/laravel:preprod
+    env_file: .env.preproduction
+    depends_on: [postgres, redis]
+  queue:
+    image: smartparking/laravel:preprod
+    env_file: .env.preproduction
+    command: php artisan queue:work --tries=3 --sleep=1
+    depends_on: [laravel]
+  mqtt-consumer:
+    image: smartparking/laravel:preprod
+    env_file: .env.preproduction
+    command: php artisan smart-parking:consume-mqtt
+    depends_on: [laravel, emqx]
+  reverb:
+    image: smartparking/laravel:preprod
+    env_file: .env.preproduction
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports: ["8080:8080"]
+  algorithm:
+    build: { context: ., dockerfile: docker/python/Dockerfile }
+    image: smartparking/algorithm:preprod
+  nginx:
+    image: nginx:alpine
+    ports: ["8000:80"]
+    volumes: ["./docker/nginx/default.prod.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [laravel]
+volumes:
+  preprod_postgres_data: {}
+  preprod_redis_data: {}
+  preprod_emqx_data: {}
+  preprod_emqx_log: {}
