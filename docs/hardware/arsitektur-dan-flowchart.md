@@ -1,9 +1,11 @@
 # Arsitektur dan flowchart hardware
 
+[Indeks dokumentasi](../README.md) · [Topologi fasilitas](../software/topologi.md)
+
 Rancangan referensi membagi tugas ke empat node independen. A mengelola slot lantai 1 dan kedua palang. A-J dan B-J masing-masing membaca sembilan ultrasonik jalur lantai 1 dan 2. B mengelola slot lantai 2. Setiap node memakai GPIO khusus untuk sensor serta ID MQTT unik. [Port mapping](port-mapping.md)
 
 ~~~mermaid
-flowchart LR
+flowchart TD
     L1["8 LDR lantai 1"] --> A["A"]
     U1["US01 dan US11"] <-->|TRIG dan ECHO| A
     A --> S["2 servo"]

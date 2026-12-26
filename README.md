@@ -11,6 +11,8 @@ memilih slot dan menghitung rute. EMQX menerima observasi perangkat melalui MQTT
 | Jalankan demo lokal | [Persiapan dan pengujian](docs/development/README.md) |
 | Pahami alur pengemudi, operator, dan sensor | [Use case dan flowchart](docs/software/alur-pengguna.md) |
 | Integrasikan perangkat atau simulator | [Kontrak MQTT dan API](docs/software/integrasi.md) |
+| Lihat jaringan dan graf dua lantai | [Topologi fasilitas](docs/software/topologi.md) |
+| Uji perangkat dan kendali LED | [Operasi IoT](docs/software/operasi-iot.md) |
 | Pelajari basis data | [ERD, kamus data, dan constraint PostgreSQL](docs/software/basis-data.md) |
 | Rancang skematik perangkat | [Dokumentasi hardware](docs/README.md#hardware) |
 | Deploy dan pelihara aplikasi | [Panduan deployment](docs/deployment/README.md) |

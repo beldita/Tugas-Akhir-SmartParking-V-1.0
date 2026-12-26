@@ -1,9 +1,11 @@
 # Wiring diagram per komponen
 
+[Indeks dokumentasi](../README.md) · [Topologi fasilitas](../software/topologi.md)
+
 Gunakan [peta GPIO referensi](port-mapping.md). Cocokkan nomor dan orientasi pin konektor pada modul fisik. GND pengendali, sensor, logika dan servo memakai referensi bersama.
 
 ~~~mermaid
-flowchart LR
+flowchart TD
     M["ESP32 lokal"] -->|GPIO TRIG| U["HC-SR04 5 V"]
     U -->|ECHO| R["10 kΩ seri dan 15 kΩ ke GND"] -->|GPIO input| M
     L["Modul LDR"] -->|DO kompatibel 3,3 V| M

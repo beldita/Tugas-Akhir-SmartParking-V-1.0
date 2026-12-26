@@ -5,14 +5,20 @@
 ## Jalur telemetri
 
 ~~~mermaid
-flowchart LR
+flowchart TD
     N["Node atau simulator"] -->|Topik dan JSON| E["EMQX"]
     E --> S["Subscriber Python"]
     S -->|POST /api/telemetry/sensors| L["Laravel"]
     L --> V{"Sensor dan payload valid?"}
     V -->|Tidak| X["Tolak dengan respons validasi"]
-    V -->|Ya| DB["Event dan periode sensor"]
-    DB --> R["Efek pada sesi, slot atau edge"]
+    V -->|Ya| D{"UUID sudah ada?"}
+    D -->|Ya| DUP["Laporkan duplikat"]
+    D -->|Tidak| DB["Simpan event"]
+    DB --> P{"PASSING?"}
+    P -->|Ya| T["Lacak posisi kendaraan"]
+    P -->|Tidak| A{"Lebih baru atau periode awal?"}
+    A -->|Tidak| H["Simpan histori saja"]
+    A -->|Ya| R["Perbarui periode dan evaluasi dampak"]
 ~~~
 
 Topik memakai `smart-parking/{site}/sensors/{sensorCode}/telemetry`. Port MQTT
@@ -40,43 +46,36 @@ sequenceDiagram
     participant S as Subscriber Python
     participant L as Laravel
     participant DB as PostgreSQL
-    participant W as Worker parking
-    participant F as FastAPI
-    actor U as Pengemudi
 
-    S->>B: SUBSCRIBE topik telemetri, QoS 1
-    D->>B: PUBLISH event_id, observed_at, source dan data sensor
+    S->>B: SUBSCRIBE QoS 1
+    D->>B: PUBLISH telemetri
     opt Publish perangkat memakai QoS 1
-        B-->>D: PUBACK penerimaan di broker
+        B-->>D: PUBACK
     end
     B->>S: Teruskan pesan telemetri
-    S->>L: POST /api/telemetry/sensors dengan sensor_code dari topik
+    S->>L: POST telemetry<br/>dengan kode dari topik
     alt Observasi valid
-        L->>DB: Deduplikasi event_id dan simpan event baru
+        L->>DB: Cek UUID dan simpan<br/>event baru
         opt Observasi baru mengubah kondisi operasional
-            L->>DB: Perbarui status atau posisi sesuai jenis sensor
+            L->>DB: Perbarui status<br/>atau posisi
             opt Sesi perlu direncanakan ulang
-                L->>W: Jadwalkan job parking
+                L->>DB: Antrekan job parking
             end
         end
-        L-->>S: HTTP 2xx, termasuk laporan duplikat jika sudah diproses
+        L-->>S: HTTP 2xx dan status ingest
         S-->>B: ACK delivery jika QoS 1
     else HTTP 400 atau 422
         L-->>S: Payload ditolak
-        S-->>B: ACK delivery jika QoS 1, catat penolakan
-    else Kegagalan sementara atau respons HTTP lain
+        S-->>B: ACK QoS 1 setelah penolakan
+    else HTTP selain sukses, 400 dan 422
         L-->>S: Permintaan gagal
         Note over S,B: Subscriber tidak mengirim ACK
     end
-    opt Ada job parking
-        W->>F: Minta perhitungan rute dengan snapshot terbaru
-        F-->>W: Slot dan rute atau NO_ROUTE
-        W->>DB: Simpan revisi rute dan status sesi
-    end
-    U->>L: GET /api/parking/sessions/{session} dengan token
-    L->>DB: Baca status sesi dan revisi
-    L-->>U: Tampilkan keadaan terbaru
 ~~~
+
+Pengolahan job berjalan asinkron. Lihat [urutan navigasi](alur-pengguna.md#alur-navigasi) untuk panggilan worker ke FastAPI dan pembacaan revisi oleh pengemudi. Arah sebaliknya dari aplikasi ke perangkat dijelaskan di [perintah LED](operasi-iot.md#perintah-led).
+
+Jika JSON rusak, subscriber membuang pesan dan memberi ACK untuk QoS 1 tanpa meneruskan pesan ke API. Untuk kegagalan jaringan, periksa log subscriber serta status koneksi broker. Pengiriman ulang bergantung pada QoS dan sesi broker.
 
 `MEASURED` dapat memulai perencanaan sesi yang menunggu di gerbang. LDR
 memperbarui okupansi slot. `BLOCKED` atau `CLEAR` dapat memicu perhitungan ulang
@@ -100,6 +99,8 @@ ingest dan riwayat aplikasi. [Kode subscriber](../../algorithm/worker/subscriber
 [Rute API Laravel](../../backend/laravel/routes/api.php)
 
 ## Topologi dan identitas fisik
+
+[Graf fasilitas, port jaringan dan inventaris sensor](topologi.md)
 
 [Seeder demo](../../backend/laravel/database/seeders/SmartParkingTopologySeeder.php)
 menyediakan skenario ringkas untuk menguji alur. [Seeder fasilitas](../../backend/laravel/database/seeders/RealTwoFloorGarageSeeder.php)

@@ -316,3 +316,7 @@ kontrak MQTT/API, ERD dan rancangan hardware. Diagram software mengikuti
 kode branch utama dan ERD ditelusuri ke foreign key migrasi. Peta GPIO adalah
 referensi empat DevKit untuk perangkat fisik. Sketch GitHub saat ini hanya
 menguji satu ultrasonik. Dokumentasi ini tidak mengubah firmware atau aplikasi.
+
+## Audit diagram dan topologi IoT
+
+Pemeriksaan lokal mencakup render Mermaid untuk 16 diagram dan 100 tautan relatif di README serta panduan pengguna. Graf fasilitas ditelusuri ke RealTwoFloorGarageSeeder. Registrasi 16 ultrasonik masih perlu diselaraskan dengan 20 unit fisik. Penerimaan perintah LED dan pengujian firmware pada perangkat tetap terbuka.

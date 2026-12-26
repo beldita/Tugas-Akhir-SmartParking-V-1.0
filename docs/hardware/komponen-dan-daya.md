@@ -1,5 +1,7 @@
 # Daftar komponen dan perhitungan daya
 
+[Indeks dokumentasi](../README.md) · [Topologi fasilitas](../software/topologi.md)
+
 Anggaran berikut berlaku untuk [rancangan referensi empat DevKit](port-mapping.md). TRIG, ECHO dan DO menggunakan GPIO khusus. CD74HC238 hanya dipakai untuk LED. Komponen dan rating akhir mengikuti pilihan board, modul sensor dan arus servo yang diukur.
 
 | Komponen | Lantai 1 dan palang | Lantai 2 | Total |

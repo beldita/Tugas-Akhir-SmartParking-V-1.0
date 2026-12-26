@@ -1,5 +1,7 @@
 # Port mapping Smart Parking
 
+[Indeks dokumentasi](../README.md) · [Topologi fasilitas](../software/topologi.md)
+
 Targetnya 20 ultrasonik dengan TRIG dan ECHO terpisah, 16 modul LDR dengan DO ke GPIO, dua servo pada satu pengendali, dan dua CD74HC238 untuk 16 LED. Semua node berkomunikasi dengan broker MQTT melalui Wi-Fi.
 
 Dengan pembagian dua papan semula, A memerlukan 36 GPIO (22 ultrasonik + 8 LDR + 2 servo + 4 LED), dan B 30 GPIO (18 + 8 + 4). DevKitC V4 WROOM menyediakan 26 GPIO header setelah pin flash dikeluarkan, termasuk pin dengan batasan. Empat DevKit di bawah adalah desain referensi untuk mempertahankan koneksi sensor langsung. Validasi pinout Type-C, GPIO16/17 dan dimensi header sebelum membuat carrier atau membeli papan. Jika jumlah papan harus tetap dua, pemetaan perlu dihitung ulang untuk pengendali yang memiliki cukup GPIO. [Header DevKitC V4](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html)

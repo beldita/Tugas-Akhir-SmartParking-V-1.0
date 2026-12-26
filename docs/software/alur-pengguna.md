@@ -23,6 +23,7 @@ flowchart LR
     Operator --- Edit
     Operator --- Copilot
     Device --- Publish
+    Operator --- Command(["Atur indikator slot"])
 ~~~
 
 | Aktor | Hasil | Kondisi khusus |
@@ -36,7 +37,7 @@ Sumber rute aplikasi ada pada [web](../../backend/laravel/routes/web.php) dan [A
 ## Arsitektur layanan
 
 ~~~mermaid
-flowchart LR
+flowchart TD
     Nodes["ESP32 atau simulator"] -->|MQTT| EMQX
     EMQX --> Subscriber["Subscriber Python"]
     Subscriber -->|HTTP telemetry| Laravel
@@ -58,20 +59,23 @@ pemilihan slot, lalu Dijkstra untuk rute ke tujuan. Lihat [kode planner](../../a
 sequenceDiagram
     actor Driver as Pengemudi
     participant Web as Laravel
-    participant Edge as Sensor atau simulator
     participant Worker as Worker parking
+    participant DB as PostgreSQL
     participant Planner as FastAPI
-    Driver->>Web: POST /api/parking/sessions dengan gate_code
-    Web-->>Driver: ID sesi dan token, menunggu pengukuran
-    Edge->>Web: Telemetri MEASURED melalui MQTT dan subscriber
+    Driver->>Web: Buka sesi<br/>dengan gate_code
+    Web-->>Driver: ID sesi dan token
+    Note over Web,Worker: MEASURED diterima melalui subscriber
     Web->>Worker: Jadwalkan perencanaan
-    Worker->>Planner: Kirim snapshot, posisi dan dimensi kendaraan
+    Worker->>Planner: Snapshot dan dimensi kendaraan
     Planner-->>Worker: Hasil slot dan rute atau NO_ROUTE
-    Worker->>Web: Simpan status dan revisi di PostgreSQL
+    Worker->>DB: Simpan status dan revisi
     Driver->>Web: Poll sesi dengan token
+    Web->>DB: Baca sesi dan revisi terakhir
     Web-->>Driver: Status atau revisi terbaru
-    Driver->>Web: Konfirmasi simpang atau akhiri sesi
+    Driver->>Web: Konfirmasi posisi<br/>atau akhiri sesi
 ~~~
+
+## Perhitungan ulang rute
 
 ~~~mermaid
 flowchart TD
@@ -85,5 +89,21 @@ flowchart TD
     G --> I["Browser mengambil revisi baru lewat polling"]
     H --> I
 ~~~
+
+## Status perencanaan sesi
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> WAITING_FOR_MEASUREMENT
+    WAITING_FOR_MEASUREMENT --> PENDING : panjang diterima
+    PENDING --> SUCCESS : rute ditemukan
+    PENDING --> NO_ROUTE : akses tidak tersedia
+    PENDING --> PLANNER_UNAVAILABLE : layanan gagal
+    SUCCESS --> SUCCESS : revisi tersedia
+    SUCCESS --> NO_ROUTE : alternatif habis
+    NO_ROUTE --> SUCCESS : akses pulih dan rute ditemukan
+~~~
+
+Diagram menunjukkan hasil utama perencanaan. Sesi dapat diakhiri pengguna (ENDED) atau kedaluwarsa (EXPIRED). Saat perhitungan ulang, worker mencoba slot yang sudah dipilih sebelum mencari alternatif. [Layanan navigasi](../../backend/laravel/app/Services/DriverNavigation.php)
 
 Lihat [kontrak integrasi](integrasi.md) dan [ERD](basis-data.md).

@@ -1,5 +1,7 @@
 # Firmware ESP32 Smart Parking
 
+[Indeks dokumentasi](../README.md) · [Topologi fasilitas](../software/topologi.md)
+
 ## Status implementasi
 
 GitHub menyediakan [sketch uji satu ultrasonik](../../arduino/program_sensor_ultrasonik/program_sensor_ultrasonik.ino). Pin sketch uji berlaku untuk pemasangan satu sensor. Firmware terintegrasi untuk [empat DevKit](port-mapping.md) masih menjadi target implementasi. Verifikasi wiring tiap profil sebelum unggah.

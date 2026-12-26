@@ -1,5 +1,7 @@
 # Net label skematik dan PCB
 
+[Indeks dokumentasi](../README.md) · [Topologi fasilitas](../software/topologi.md)
+
 Gunakan satu nama yang sama di kedua ujung sambungan dan periksa scope label antarsheet pada netlist. GPIO fisik ada di [port mapping](port-mapping.md).
 
 | Rail | Penggunaan |
