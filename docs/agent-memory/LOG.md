@@ -308,3 +308,11 @@
 ## Entri berikutnya
 
 Gunakan judul tanggal dan ringkasan tugas. Catat peran atau komponen yang terlibat, keputusan dan perubahan kontrak, perintah pengujian beserta hasil, serta pekerjaan tersisa atau hambatan yang dapat ditindaklanjuti.
+
+## Dokumentasi pengguna dan hardware
+
+README dan indeks dokumentasi mengarahkan pembaca ke use case, diagram alur,
+kontrak MQTT/API, ERD dan rancangan hardware. Diagram software mengikuti
+kode branch utama dan ERD ditelusuri ke foreign key migrasi. Peta GPIO adalah
+referensi empat DevKit untuk perangkat fisik. Sketch GitHub saat ini hanya
+menguji satu ultrasonik. Dokumentasi ini tidak mengubah firmware atau aplikasi.

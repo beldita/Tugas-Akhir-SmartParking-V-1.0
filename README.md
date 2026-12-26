@@ -1,31 +1,23 @@
 # Smart Parking
 
-Sistem parkir gedung dua lantai. Laravel menyediakan halaman pengemudi dan
-meneruskan kondisi parkiran ke FastAPI. FastAPI memakai rumus pemilihan slot
-dan inti Dijkstra dari prototipe satu lantai.
+Sistem parkir dua lantai dengan navigasi pengemudi, pemantauan operator, dan
+telemetri sensor. Laravel dan PostgreSQL mengelola kondisi parkir. FastAPI
+memilih slot dan menghitung rute. EMQX menerima observasi perangkat melalui MQTT.
 
-## Struktur proyek
+## Mulai dari sini
 
-| Lokasi | Fungsi |
+| Tujuan | Panduan |
 | --- | --- |
-| [backend/laravel](backend/laravel) | Aplikasi Laravel, API, halaman Blade, migrasi, dan seed PostgreSQL |
-| [algorithm/parking_planner](algorithm/parking_planner) | Layanan FastAPI dan logika pemilihan slot serta rute |
-| [algorithm/prototypes/single_floor](algorithm/prototypes/single_floor) | Prototipe TA, simulator, Streamlit, dan tes skenario |
-| [algorithm/tests](algorithm/tests) | Tes planner aktif |
-| algorithm/runtime/single_floor | Snapshot, log, dan PID lokal yang diabaikan Git |
-| `tidak_terpakai_sementara/` | Karantina lokal untuk artefak yang sudah terbukti lepas dari alur aktif |
-| [docker](docker) | Definisi image dan konfigurasi Nginx |
-| [docs/development](docs/development) | Panduan setup, rencana induk, dan checklist tiap tahap |
-| [docs/deployment](docs/deployment/README.md) | Panduan deploy Windows/Linux (Docker & Podman), backup, dan tunneling Pangolin |
-| [docs/agent-memory](docs/agent-memory) | Memo teknis dan bukti verifikasi |
+| Jalankan demo lokal | [Persiapan dan pengujian](docs/development/README.md) |
+| Pahami alur pengemudi, operator, dan sensor | [Use case dan flowchart](docs/software/alur-pengguna.md) |
+| Integrasikan perangkat atau simulator | [Kontrak MQTT dan API](docs/software/integrasi.md) |
+| Pelajari basis data | [ERD, kamus data, dan constraint PostgreSQL](docs/software/basis-data.md) |
+| Rancang skematik perangkat | [Dokumentasi hardware](docs/README.md#hardware) |
+| Deploy dan pelihara aplikasi | [Panduan deployment](docs/deployment/README.md) |
 
-Folder karantina muncul setelah ada artefak yang dipindahkan. Isinya diabaikan
-Git dan memiliki daftar asal file. Dependensi terpasang dan keluaran runtime
-yang masih dipakai berada di direktori aplikasi masing-masing.
+## Jalankan di komputer lokal
 
-## Jalankan demo
-
-Siapkan Docker Compose, Make, Python, Node.js, dan npm. Dari root repo:
+Siapkan Docker dengan Compose v2, GNU Make, Python, Node.js dan npm. Dari root proyek:
 
 ```sh
 make dev
@@ -34,8 +26,27 @@ make check
 make smoke
 ```
 
-Buka `http://localhost:8100/` dan masukkan panjang kendaraan untuk mendapat
-preview slot dan urutan simpang. FastAPI tersedia di
-`http://localhost:8101/health`. Lihat [panduan pengembangan](docs/development/README.md)
-untuk konfigurasi lokal dan [rencana induk](docs/development/SMART_PARKING_MASTER_PLAN.md)
-untuk status sesi pengemudi, MQTT, dan denah indoor.
+Buka [halaman pengemudi](http://localhost:8100/), [preview perhitungan rute](http://localhost:8100/preview) atau [login operator](http://localhost:8100/operator/login).
+FastAPI menyediakan [endpoint kesehatan](http://localhost:8101/health).
+Untuk menjalankan sesi navigasi, pastikan layanan `queue-worker` aktif dan
+gunakan simulasi pengukuran gerbang sesuai [panduan integrasi](docs/software/integrasi.md).
+
+Gunakan database lokal kosong untuk seed. Seeder fasilitas 16 slot melalui
+`make seed-garage` mengganti data topologi dan menghapus histori domain.
+Lihat [topologi fasilitas](docs/software/integrasi.md#topologi-dan-identitas-fisik).
+
+## Struktur proyek
+
+| Lokasi | Fungsi |
+| --- | --- |
+| [backend/laravel](backend/laravel) | Web pengemudi dan operator, API, migrasi dan seeder |
+| [algorithm/parking_planner](algorithm/parking_planner) | API FastAPI dan perhitungan slot serta rute |
+| [algorithm/worker](algorithm/worker) | Subscriber MQTT yang meneruskan observasi ke Laravel |
+| [algorithm/prototypes/single_floor](algorithm/prototypes/single_floor) | Prototipe satu lantai dan simulator referensi |
+| [arduino](arduino) | Sketch uji satu ultrasonik |
+| [docker](docker) | Image dan konfigurasi layanan |
+| [docs](docs/README.md) | Indeks teknis, hardware, pengembangan dan deployment |
+
+Firmware terintegrasi empat ESP32 dan pengujian perangkat fisik masih menjadi
+pekerjaan lanjutan. Rancangan skematik menggunakan GPIO langsung untuk sensor
+dan demultiplexer khusus LED. [Status hardware](docs/hardware/firmware-esp32.md)
