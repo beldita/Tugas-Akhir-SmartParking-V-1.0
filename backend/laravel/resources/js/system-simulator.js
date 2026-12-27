@@ -570,21 +570,71 @@ export function initSystemSimulator() {
                 showScenarioStatus(`[3/4] Sistem memilih slot Besar (5.5×3m) → Slot ${sessionData?.revision?.slot_code || 'L1'}…`);
                 await driveToSlot(600);
                 showScenarioStatus(`[4/4] Mobil Besar tiba & parkir di Slot ${sessionData?.revision?.slot_code || 'tujuan'} (Lantai 1)!`);
-            } else if (name === 'far-slot') {
-                showScenarioStatus('[1/5] Memenuhi Lantai 1 (A–H) & membuka semua koridor…');
-                await applySlotPreset('fill-l1');
-                await sendSensor('LDR-I', 'AVAILABLE');
+            } else if (name === 'l1-small-far') {
+                showScenarioStatus('[1/4] Mengisi slot dekat Lantai 1 (E & G) agar mobil diarahkan ke baris jauh atas…');
+                await applySlotPreset('default');
+                await sendSensor('LDR-E', 'OCCUPIED');
+                await sendSensor('LDR-G', 'OCCUPIED');
+                await sendSensor('LDR-B', 'AVAILABLE');
+                await sendSensor('LDR-D', 'AVAILABLE');
                 await openSessionNow();
-                showScenarioStatus('[2/5] Mengukur mobil 5.2m di US-ENTRY…');
+                showScenarioStatus('[2/4] Mobil Kecil (4.3m) masuk gerbang US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 4.3);
+                await sleep(650);
+                showScenarioStatus(`[3/4] Melaju jauh ke baris atas Lantai 1 → Slot ${sessionData?.revision?.slot_code || 'B'}…`);
+                await driveToSlot(600);
+                showScenarioStatus(`[4/4] Mobil Kecil tiba di slot jauh Lantai 1 (Slot ${sessionData?.revision?.slot_code || 'tujuan'})!`);
+            } else if (name === 'l1-large-far') {
+                showScenarioStatus('[1/4] Mengisi slot Besar dekat Lantai 1 (F & H) agar mobil diarahkan ke baris jauh atas…');
+                await applySlotPreset('default');
+                await sendSensor('LDR-F', 'OCCUPIED');
+                await sendSensor('LDR-H', 'OCCUPIED');
+                await sendSensor('LDR-A', 'AVAILABLE');
+                await sendSensor('LDR-C', 'AVAILABLE');
+                await openSessionNow();
+                showScenarioStatus('[2/4] Mobil Besar (5.2m) masuk gerbang US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                await sleep(650);
+                showScenarioStatus(`[3/4] Melaju jauh ke baris atas Lantai 1 → Slot ${sessionData?.revision?.slot_code || 'A'}…`);
+                await driveToSlot(600);
+                showScenarioStatus(`[4/4] Mobil Besar tiba di slot jauh Lantai 1 (Slot ${sessionData?.revision?.slot_code || 'tujuan'})!`);
+            } else if (name === 'l2-small-far') {
+                showScenarioStatus('[1/5] Memenuhi Lantai 1 & slot dekat Lantai 2 (M, O) agar mobil diarahkan ke slot jauh atas L2…');
+                await applySlotPreset('fill-l1');
+                await sendSensor('LDR-M', 'OCCUPIED');
+                await sendSensor('LDR-O', 'OCCUPIED');
+                await sendSensor('LDR-J', 'AVAILABLE');
+                await sendSensor('LDR-L', 'AVAILABLE');
+                await openSessionNow();
+                showScenarioStatus('[2/5] Mobil Kecil (4.3m) masuk & diukur di US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 4.3);
+                await sleep(650);
+                showScenarioStatus('[3/5] Tracking mobil melewati N1 & naik Ramp L1→L2…');
+                await sendSensor('US-N1', 'PASSING');
+                await sleep(600);
+                await sendSensor('US-RAMP-L1-L2', 'PASSING');
+                await sleep(650);
+                showScenarioStatus(`[4/5] Melaju di Lantai 2 menuju slot jauh atas (Slot ${sessionData?.revision?.slot_code || 'L'})…`);
+                await driveToSlot(550);
+                showScenarioStatus(`[5/5] Mobil Kecil tiba di slot jauh Lantai 2 (Slot ${sessionData?.revision?.slot_code || 'tujuan'})!`);
+            } else if (name === 'far-slot') {
+                showScenarioStatus('[1/5] Memenuhi Lantai 1 & slot Besar dekat L2 (P, N) agar diarahkan ke sudut terjauh L2…');
+                await applySlotPreset('fill-l1');
+                await sendSensor('LDR-P', 'OCCUPIED');
+                await sendSensor('LDR-N', 'OCCUPIED');
+                await sendSensor('LDR-I', 'AVAILABLE');
+                await sendSensor('LDR-K', 'AVAILABLE');
+                await openSessionNow();
+                showScenarioStatus('[2/5] Mobil Besar (5.2m) diukur di US-ENTRY…');
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);
                 await sleep(650);
                 showScenarioStatus('[3/5] Tracking mobil melewati N1…');
                 await sendSensor('US-N1', 'PASSING');
-                await sleep(650);
+                await sleep(600);
                 showScenarioStatus('[4/5] Tracking mobil naik Ramp L1→L2…');
                 await sendSensor('US-RAMP-L1-L2', 'PASSING');
                 await sleep(650);
-                showScenarioStatus('[5/5] Mobil tiba di Lantai 2 & melaju masuk ke slot tujuan…');
+                showScenarioStatus(`[5/5] Mobil Besar melaju ke slot terjauh Lantai 2 (Slot ${sessionData?.revision?.slot_code || 'I'})…`);
                 await driveToSlot(550);
             } else if (name === 'l2-obstacle') {
                 showScenarioStatus('[1/5] Memenuhi Lantai 1 & mengarahkan mobil ke Lantai 2…');
