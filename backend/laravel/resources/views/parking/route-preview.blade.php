@@ -462,7 +462,7 @@
                     $clsSettings = \App\Http\Controllers\OperatorSettingsController::currentSettings();
                 @endphp
                 <p class="text-xs text-slate-500">
-                    Aturan klasifikasi aktif: &lt; {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">SMALL</span>,
+                    Aturan klasifikasi aktif: ≤ {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">SMALL</span>,
                     &gt; {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">LARGE</span>
                     (ubah di <a href="{{ route('operator.settings') }}" class="font-semibold text-[#5664d2] hover:underline">Parameter Global</a>).
                 </p>

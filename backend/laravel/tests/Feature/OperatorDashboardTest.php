@@ -242,7 +242,7 @@ class OperatorDashboardTest extends TestCase
             'code' => 'L2-A01', 'slot_type' => 'LARGE', 'length_m' => 20, 'width_m' => 5,
         ]);
         $this->assertSame(['SMALL', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(9.99));
-        $this->assertNull(\App\Services\ParkingRoutePlanner::classifyLength(10));
+        $this->assertSame(['SMALL', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(10));
         $this->assertSame(['LARGE', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(10.01));
         $this->assertSame(['LARGE', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(20));
         $this->assertNull(\App\Services\ParkingRoutePlanner::classifyLength(20.01));

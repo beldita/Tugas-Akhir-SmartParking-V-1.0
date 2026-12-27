@@ -53,7 +53,7 @@
             <div class="rounded-xl border border-[#1cbb8c]/30 bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
                 <span class="inline-flex rounded-full bg-[#1cbb8c]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#0f7a5a]">Kelas SMALL</span>
                 <h2 class="mt-2 text-2xl font-extrabold text-[#343a40] tabular-nums">
-                    {{ $settings['vehicle_min_length_m'] }} – &lt; {{ $settings['vehicle_large_min_length_m'] }} m
+                    {{ $settings['vehicle_min_length_m'] }} – {{ $settings['vehicle_large_min_length_m'] }} m
                 </h2>
                 <p class="mt-1 text-xs text-[#74788d]">Asumsi lebar kendaraan: <strong class="text-[#343a40]">{{ $settings['vehicle_small_width_m'] }} m</strong></p>
             </div>

@@ -1,5 +1,11 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-27 · Batas Ambang Panjang (10 m) Inklusif ke Kelas `SMALL`
+
+- Memperbarui [ParkingRoutePlanner.php](../../backend/laravel/app/Services/ParkingRoutePlanner.php) (`classifyLength`) agar nilai tepat pada ambang batas global (`vehicle_large_min_length_m`, default `10 m`) masuk ke kelas **`SMALL`** (`<= 10 m = SMALL`, `> 10 m` s.d. `20 m = LARGE`), sesuai panjang slot `SMALL` (`10 × 5 m`).
+- Memperbarui label aturan di [settings.blade.php](../../backend/laravel/resources/views/operator/settings.blade.php), [route-preview.blade.php](../../backend/laravel/resources/views/parking/route-preview.blade.php), asersi tes di [OperatorDashboardTest.php](../../backend/laravel/tests/Feature/OperatorDashboardTest.php), dan catatan kontrak di [backend-data.md](roles/backend-data.md).
+- Verifikasi: `php -l` lulus pada file PHP terkait dan `npm run build` lulus (`1.25s`). PHPUnit penuh tidak dijalankan di host karena PHP lokal v8.3.6 (Composer memerlukan PHP >= 8.4.1 di container).
+
 ## 2026-12-27 · Reset standar kendaraan dan slot
 
 - Reset operator memperbarui klasifikasi kendaraan dan dimensi slot SMALL dan LARGE dalam satu transaksi, termasuk konversi slot MEDIUM lama ke SMALL. Batas 10 m eksklusif, maksimum 20 m inklusif, lebar 5 m. Cache geometri disegarkan setelah commit.

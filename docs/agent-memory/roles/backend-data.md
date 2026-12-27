@@ -9,7 +9,7 @@
 - SP-02 memverifikasi migrasi, seed dua kali, dan rute demo 32 m dari `L1-ENTRY` ke `L2-A01` untuk tipe `CAR`. Uji kondisi ramp terbuka, terblokir, dan pemulihan memakai database PostgreSQL terpisah. [Bukti SP-02](../LOG.md#2026-12-13--sp-02-fondasi-laravel-dan-postgresql)
 - SP-03 menambahkan kelas slot yang nullable, mengonversi slot seed lama yang cocok dengan konfigurasi demo, dan menambahkan slot demo lantai satu. Preview web mengklasifikasikan panjang kurang dari 5 m sebagai `SMALL` dan mulai 5 m sebagai `LARGE`. Lebar 2 m dan 3 m adalah asumsi demo. Pemanggil lama dengan tipe `CAR` tetap dapat memakai slot demo `L2-A01`.
 
-- Reset pengaturan operator menetapkan ambang LARGE 10 m, batas panjang 20 m dan asumsi lebar 5 m untuk kedua kelas kendaraan. Saat reset, standar slot SMALL menjadi 10 × 5 m dan LARGE menjadi 20 × 5 m. Transaksi mengonversi slot MEDIUM lama ke SMALL. Ukuran tepat 10 m berada di luar kedua kelas.
+- Reset pengaturan operator menetapkan ambang batas `SMALL` sampai 10 m inklusif (`<= 10 m`), `LARGE` di atas 10 m sampai 20 m inklusif (`> 10 m` s.d. `20 m`), dan asumsi lebar 5 m untuk kedua kelas kendaraan. Saat reset, standar slot SMALL menjadi 10 × 5 m dan LARGE menjadi 20 × 5 m. Transaksi mengonversi slot MEDIUM lama ke SMALL.
 
 ## API sesi pengemudi
 

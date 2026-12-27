@@ -25,7 +25,7 @@ class ParkingRoutePlanner
     {
         $settings = \App\Http\Controllers\OperatorSettingsController::currentSettings();
         $threshold = (float) $settings['vehicle_large_min_length_m'];
-        if ($lengthM < $settings['vehicle_min_length_m'] || $lengthM === $threshold || $lengthM > $settings['vehicle_max_length_m']) {
+        if ($lengthM < $settings['vehicle_min_length_m'] || $lengthM > $settings['vehicle_max_length_m']) {
             return null;
         }
 
