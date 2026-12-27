@@ -29,7 +29,7 @@
                 <div class="flex items-center gap-2.5">
                     <span class="hidden items-center gap-1.5 rounded-full bg-[#1cbb8c]/10 px-3 py-1 text-[11px] font-semibold text-[#0f7a5a] sm:inline-flex">
                         <span class="h-1.5 w-1.5 rounded-full bg-[#1cbb8c] animate-pulse"></span>
-                        Sistem Aktif
+                        Parkir Aktif
                     </span>
                     <a href="{{ route('operator.dashboard') }}"
                        class="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600 transition hover:border-[#5664d2]/30 hover:bg-[#5664d2]/5 hover:text-[#5664d2] sm:h-9 sm:px-3.5">

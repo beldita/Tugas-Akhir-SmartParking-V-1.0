@@ -50,22 +50,43 @@ class OperatorDashboardController extends Controller
             : 0;
 
         $slots = collect($topology['slots'] ?? []);
+        $totalSlots = $slots->count();
+        $availableSlots = $slots->where('status', 'AVAILABLE')->count();
+        $reservedSlots = $slots->where('status', 'RESERVED')->count();
+        $occupiedSlots = $slots->where('status', 'OCCUPIED')->count();
+        $occupancyPct = $totalSlots > 0 ? (int) round((($occupiedSlots + $reservedSlots) / $totalSlots) * 100) : 0;
+        $sensorsCount = Schema::hasTable('sensors') ? DB::table('sensors')->count() : 0;
 
         $stats = [
-            'total_slots' => $slots->count(),
-            'available_slots' => $slots->where('status', 'AVAILABLE')->count(),
-            'reserved_slots' => $slots->where('status', 'RESERVED')->count(),
-            'occupied_slots' => $slots->where('status', 'OCCUPIED')->count(),
+            'total_slots' => $totalSlots,
+            'available_slots' => $availableSlots,
+            'reserved_slots' => $reservedSlots,
+            'occupied_slots' => $occupiedSlots,
+            'occupancy_pct' => $occupancyPct,
             'active_sessions' => $activeSessionsCount,
             'blocked_edges' => count($topology['blocked_edge_codes'] ?? []),
+            'floors_count' => count($topology['floors'] ?? []),
+            'sensors_count' => $sensorsCount,
         ];
+
+        $copilotParts = [
+            "Tersedia {$stats['available_slots']} dari {$stats['total_slots']} slot ({$stats['occupancy_pct']}% terpakai)",
+            "{$stats['occupied_slots']} terisi fisik & {$stats['reserved_slots']} dipesan",
+            "{$stats['active_sessions']} sesi kendaraan aktif",
+        ];
+        if ($stats['blocked_edges'] > 0) {
+            $copilotParts[] = "PERHATIAN: {$stats['blocked_edges']} ruas terhalang — periksa kondisi lapangan sebelum tindakan";
+        } else {
+            $copilotParts[] = 'seluruh koridor terpantau lancar';
+        }
+        $copilotNotice = implode(' · ', $copilotParts).'.';
 
         return view('operator.dashboard', [
             'topology' => $topology,
             'stats' => $stats,
             'activeSensors' => $activeSensors,
             'recentRevisions' => $recentRevisions,
-            'copilotNotice' => 'Read-only operational memory. Verify stale or missing sensor data before action.',
+            'copilotNotice' => $copilotNotice,
         ]);
     }
 

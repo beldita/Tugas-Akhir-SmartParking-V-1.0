@@ -346,9 +346,9 @@ export function initSystemSimulator() {
         }
     };
 
-    btnMeasureSmall?.addEventListener('click', () => handleMeasure(4.5));
-    btnMeasureLarge?.addEventListener('click', () => handleMeasure(5.2));
-    btnMeasureCustom?.addEventListener('click', () => handleMeasure(parseFloat(customLenInput?.value || '4.5')));
+    btnMeasureSmall?.addEventListener('click', () => handleMeasure(parseFloat(btnMeasureSmall.dataset.length || '4.5')));
+    btnMeasureLarge?.addEventListener('click', () => handleMeasure(parseFloat(btnMeasureLarge.dataset.length || '5.2')));
+    btnMeasureCustom?.addEventListener('click', () => handleMeasure(parseFloat(customLenInput?.value || '4.8')));
 
     btnStep?.addEventListener('click', async () => {
         try {
@@ -427,8 +427,19 @@ export function initSystemSimulator() {
         scenarioFeedback.classList.remove('hidden');
     };
 
+    const resetPendingGate = async (gateCode = '') => {
+        try {
+            await fetch('/api/system/simulate/reset-gate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify(gateCode ? { gate_code: gateCode } : {}),
+            });
+        } catch {}
+    };
+
     const openSessionNow = async () => {
         const gate = (topology?.nodes || []).find((n) => n.type === 'ENTRY')?.code || 'ENTRY';
+        await resetPendingGate(gate);
         const res = await fetch('/api/parking/sessions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -450,14 +461,17 @@ export function initSystemSimulator() {
         log(`Sesi dibuka di ${gate}`, 'info');
     };
 
+    let rawTelemetryOffsetSec = 2;
     const sendRawTelemetry = async (body, note) => {
+        rawTelemetryOffsetSec += 1;
+        const observedAt = new Date(Date.now() + rawTelemetryOffsetSec * 1000).toISOString();
         const res = await fetch('/api/telemetry/sensors', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
                 event_id: generateUuid(),
                 source: 'web_scenario',
-                observed_at: new Date().toISOString(),
+                observed_at: observedAt,
                 ...body,
             }),
         });
@@ -466,6 +480,23 @@ export function initSystemSimulator() {
         showScenarioStatus(note);
         await refreshTopology();
         await refreshSession();
+    };
+
+    const clearAllCorridors = async () => {
+        const corridorSensors = Array.from(document.querySelectorAll('#sim-sensor option'))
+            .map((o) => o.value)
+            .filter((code) => code.startsWith('US-') && code !== 'US-ENTRY' && code !== 'US-L1-ENTRY');
+        const targets = corridorSensors.length > 0
+            ? corridorSensors
+            : ['US-RAMP-L1-L2', 'US-N1', 'US-N2', 'US-N3', 'US-N4', 'US-N5', 'US-N8', 'US-N9', 'US-N10', 'US-N11', 'US-N12'];
+        await Promise.all(
+            targets.map((code) => fetch('/api/system/simulate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ sensor_code: code, status: 'CLEAR' }),
+            }).catch(() => {})),
+        );
+        await refreshTopology();
     };
 
     const closeCurrentSession = async () => {
@@ -493,18 +524,15 @@ export function initSystemSimulator() {
         showScenarioStatus(`Menjalankan skenario "${name}"…`);
         log(`=== Mulai skenario '${name}' ===`, 'info');
         try {
-            // Always start with a clean fresh session so US-ENTRY MEASURED is never ignored
+            // Reset state cleanly before EVERY scenario so scenarios can run in ANY order
             await closeCurrentSession();
+            await resetPendingGate();
+            await clearAllCorridors();
 
             if (name === 'far-slot') {
                 showScenarioStatus('[1/5] Memenuhi Lantai 1 (A–H) & membuka semua koridor…');
                 await applySlotPreset('fill-l1');
                 await sendSensor('LDR-I', 'AVAILABLE');
-                await sendSensor('US-RAMP-L1-L2', 'CLEAR');
-                await sendSensor('US-N2', 'CLEAR');
-                await sendSensor('US-N3', 'CLEAR');
-                await sendSensor('US-N9', 'CLEAR');
-                await sendSensor('US-N10', 'CLEAR');
                 await openSessionNow();
                 showScenarioStatus('[2/5] Mengukur mobil 5.2m di US-ENTRY…');
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);
@@ -515,16 +543,19 @@ export function initSystemSimulator() {
                 showScenarioStatus('[4/5] Tracking mobil naik Ramp L1→L2…');
                 await sendSensor('US-RAMP-L1-L2', 'PASSING');
                 await sleep(700);
-                showScenarioStatus('[5/5] Mobil tiba di Lantai 2 (N8)!');
+                showScenarioStatus('[5/5] Mobil tiba di Lantai 2 & melaju ke depan slot tujuan!');
                 await sendSensor('US-N8', 'PASSING');
+                await sleep(600);
+                for (let guard = 0; guard < 6; guard += 1) {
+                    const hasMore = await stepForward();
+                    if (!hasMore) break;
+                    await sleep(500);
+                }
             } else if (name === 'l2-obstacle') {
                 showScenarioStatus('[1/4] Mengarahkan mobil ke Lantai 2…');
                 await applySlotPreset('fill-l1');
                 await sendSensor('LDR-I', 'AVAILABLE');
                 await sendSensor('LDR-L', 'AVAILABLE');
-                await sendSensor('US-RAMP-L1-L2', 'CLEAR');
-                await sendSensor('US-N9', 'CLEAR');
-                await sendSensor('US-N10', 'CLEAR');
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);
                 await sleep(700);
@@ -548,9 +579,6 @@ export function initSystemSimulator() {
             } else if (name === 'rush-hour') {
                 showScenarioStatus('[1/4] Reset default & buka koridor…');
                 await applySlotPreset('default');
-                await sendSensor('US-N1', 'CLEAR');
-                await sendSensor('US-N2', 'CLEAR');
-                await sendSensor('US-N3', 'CLEAR');
                 showScenarioStatus('[2/4] Mobil #1 (4.3m) masuk → Slot E terisi');
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 4.3);
@@ -567,6 +595,8 @@ export function initSystemSimulator() {
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 4.6);
             } else if (name === 'bool-esp32') {
+                showScenarioStatus('[1/5] Reset slot default untuk uji payload boolean ESP32…');
+                await applySlotPreset('default');
                 await openSessionNow();
                 await sendRawTelemetry({ sensor_code: 'US-ENTRY', length_m: 4.8 }, 'ESP32 Gate: length_m=4.8 (otomatis MEASURED)');
                 await sleep(600);
@@ -578,9 +608,8 @@ export function initSystemSimulator() {
                 await sleep(600);
                 await sendRawTelemetry({ sensor_code: 'LDR-A', occupied: false }, 'ESP32 LDR: occupied=false (AVAILABLE)');
             } else if (name === 'congestion-recover') {
-                showScenarioStatus('[1/5] Membuka koridor N2 & N3…');
-                await sendSensor('US-N2', 'CLEAR');
-                await sendSensor('US-N3', 'CLEAR');
+                showScenarioStatus('[1/5] Reset slot default & membuka semua koridor…');
+                await applySlotPreset('default');
                 await openSessionNow();
                 showScenarioStatus('[2/5] Mengukur mobil 4.5m…');
                 await sendSensor('US-ENTRY', 'MEASURED', 4.5);
@@ -627,6 +656,187 @@ export function initSystemSimulator() {
             previousDriverPos = null;
             updateHud();
             await refreshTopology();
+        }
+    });
+
+    // Multi-User & Multi-Page Concurrent Synchronization Simulator
+    const multiGrid = document.getElementById('multi-page-grid');
+    const multiReport = document.getElementById('multi-sync-report');
+    const multiBadge = document.getElementById('multi-sync-badge');
+    const btnRunMultiSync = document.getElementById('btn-run-multi-sync');
+    const btnMultiOpenGrid = document.getElementById('btn-multi-open-grid');
+    const btnMultiOpenTabs = document.getElementById('btn-multi-open-tabs');
+    const btnMultiRefreshGrid = document.getElementById('btn-multi-refresh-grid');
+    const btnMultiClearGrid = document.getElementById('btn-multi-clear-grid');
+
+    function addMultiPanel(title, url, tag) {
+        if (!multiGrid) return;
+        const card = document.createElement('article');
+        card.className = 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs';
+        const bar = document.createElement('div');
+        bar.className = 'flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-900 px-3.5 py-2 text-[11px] text-white';
+        bar.innerHTML = `
+            <div class="flex items-center gap-2 truncate">
+                <span class="font-bold text-cyan-300">${title}</span>
+                <span class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-200">${tag}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <a href="${url}" target="_blank" rel="noopener" class="rounded bg-white/10 px-2 py-0.5 text-[10px] hover:bg-white/20">Tab ↗</a>
+                <button type="button" data-panel-reload class="rounded bg-white/10 px-2 py-0.5 text-[10px] hover:bg-white/20">↻</button>
+                <button type="button" data-panel-close class="rounded bg-rose-500/30 px-2 py-0.5 text-[10px] text-rose-200 hover:bg-rose-500/50">✕</button>
+            </div>
+        `;
+        const iframe = document.createElement('iframe');
+        iframe.src = url;
+        iframe.className = 'h-[480px] w-full bg-slate-100';
+        iframe.loading = 'lazy';
+        bar.querySelector('[data-panel-reload]')?.addEventListener('click', () => { iframe.src = iframe.src; });
+        bar.querySelector('[data-panel-close]')?.addEventListener('click', () => card.remove());
+        card.append(bar, iframe);
+        multiGrid.appendChild(card);
+    }
+
+    function collectSelectedPages() {
+        const items = [];
+        const dCount = Math.max(0, Math.min(4, parseInt(document.getElementById('multi-page-driver')?.value || '0', 10)));
+        const oCount = Math.max(0, Math.min(2, parseInt(document.getElementById('multi-page-operator')?.value || '0', 10)));
+        const hCount = Math.max(0, Math.min(2, parseInt(document.getElementById('multi-page-health')?.value || '0', 10)));
+        for (let i = 1; i <= dCount; i += 1) items.push({ title: `Pengemudi #${i}`, url: '/', tag: 'GET /' });
+        for (let i = 1; i <= oCount; i += 1) items.push({ title: `Operator #${i}`, url: '/operator', tag: 'GET /operator' });
+        for (let i = 1; i <= hCount; i += 1) items.push({ title: `Sensor Health #${i}`, url: '/operator/sensors-health', tag: 'LIVE' });
+        return items;
+    }
+
+    btnMultiOpenGrid?.addEventListener('click', () => {
+        const items = collectSelectedPages();
+        if (items.length === 0) return;
+        items.forEach((it) => addMultiPanel(it.title, it.url, it.tag));
+        log(`Membuka ${items.length} halaman serentak di Split View.`, 'info');
+    });
+
+    btnMultiOpenTabs?.addEventListener('click', () => {
+        const items = collectSelectedPages();
+        let blocked = 0;
+        items.forEach((it) => {
+            const win = window.open(it.url, '_blank', 'noopener');
+            if (!win) blocked += 1;
+        });
+        if (blocked > 0) {
+            log(`${blocked} tab diblokir popup blocker browser — gunakan Split View atau izinkan pop-up.`, 'err');
+        } else {
+            log(`Membuka ${items.length} tab browser sekaligus.`, 'ok');
+        }
+    });
+
+    btnMultiRefreshGrid?.addEventListener('click', () => {
+        multiGrid?.querySelectorAll('iframe').forEach((f) => { f.src = f.src; });
+        log('Semua panel Split View dimuat ulang.', 'info');
+    });
+
+    btnMultiClearGrid?.addEventListener('click', () => {
+        if (multiGrid) multiGrid.innerHTML = '';
+    });
+
+    btnRunMultiSync?.addEventListener('click', async () => {
+        const count = Math.max(2, Math.min(6, parseInt(document.getElementById('multi-user-count')?.value || '3', 10)));
+        const keepSessions = Boolean(document.getElementById('multi-keep-sessions')?.checked);
+        const gate = (topology?.nodes || []).find((n) => n.type === 'ENTRY')?.code || 'ENTRY';
+        const gateSensor = document.querySelector('#sim-sensor option[value="US-ENTRY"]') ? 'US-ENTRY' : 'US-L1-ENTRY';
+
+        btnRunMultiSync.disabled = true;
+        if (multiReport) {
+            multiReport.classList.remove('hidden');
+            multiReport.innerHTML = `<p class="font-semibold text-[#5664d2]">Menjalankan uji sinkronisasi untuk ${count} user serentak…</p>`;
+        }
+        const created = [];
+
+        try {
+            await closeCurrentSession();
+            await resetPendingGate(gate);
+
+            const sampleLengths = [4.2, 5.2, 4.5, 5.4, 4.3, 5.1];
+            for (let i = 0; i < count; i += 1) {
+                const openRes = await fetch('/api/parking/sessions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ gate_code: gate }),
+                });
+                const openBody = await openRes.json().catch(() => ({}));
+                if (!openRes.ok) throw new Error(`User #${i + 1} gagal buka sesi (HTTP ${openRes.status})`);
+                created.push({ id: openBody.id, token: openBody.token, length_m: sampleLengths[i % sampleLengths.length] });
+
+                await sendSensor(gateSensor, 'MEASURED', sampleLengths[i % sampleLengths.length]);
+            }
+
+            // Read Topology API, LED API, and ALL N session APIs simultaneously
+            const [topoRes, ledRes, ...sessRes] = await Promise.all([
+                fetch('/api/parking/topology', { headers: { Accept: 'application/json' }, cache: 'no-store' }),
+                fetch('/api/leds/slots', { headers: { Accept: 'application/json' }, cache: 'no-store' }),
+                ...created.map((c) => fetch(`/api/parking/sessions/${c.id}`, {
+                    headers: { Accept: 'application/json', Authorization: `Bearer ${c.token}` },
+                    cache: 'no-store',
+                })),
+            ]);
+
+            const topo = await topoRes.json();
+            const leds = await ledRes.json();
+            const sessions = await Promise.all(sessRes.map((r) => r.json()));
+
+            const assignedSlots = sessions.map((s) => s.revision?.slot_code).filter(Boolean);
+            const uniqueSlots = new Set(assignedSlots);
+            const noCollision = assignedSlots.length === uniqueSlots.size;
+
+            const topoSlots = new Map((topo.slots || []).map((s) => [s.code, String(s.status || '').toUpperCase()]));
+            const allReservedInTopo = assignedSlots.every((code) => topoSlots.get(code) === 'RESERVED');
+
+            const topoAvail = (topo.slots || []).filter((s) => s.status === 'AVAILABLE').length;
+            const topoResv = (topo.slots || []).filter((s) => s.status === 'RESERVED').length;
+            const topoOcc = (topo.slots || []).filter((s) => s.status === 'OCCUPIED').length;
+            const ledSum = leds.summary || {};
+            const ledSynced = (ledSum.green === topoAvail && ledSum.amber === topoResv && ledSum.red === topoOcc);
+
+            const allSynced = noCollision && allReservedInTopo && ledSynced;
+
+            if (multiBadge) {
+                multiBadge.classList.remove('hidden');
+                multiBadge.className = `rounded-full px-2.5 py-0.5 text-[10px] font-bold ${allSynced ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+                multiBadge.textContent = allSynced ? 'SINKRON ✓' : 'TIDAK SINKRON ✗';
+            }
+
+            if (multiReport) {
+                const rows = sessions.map((s, idx) => `
+                    <div class="flex items-center justify-between border-b border-slate-200/70 py-1">
+                        <span class="font-semibold text-slate-800">User #${idx + 1} (${created[idx].length_m}m)</span>
+                        <span class="font-mono text-slate-700">Slot ${s.revision?.slot_code || 'NO_ROUTE'} · ${s.status}</span>
+                    </div>
+                `).join('');
+                multiReport.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="font-bold ${noCollision ? 'text-emerald-700' : 'text-rose-700'}">${noCollision ? '✓' : '✗'} Anti-Bentrok Alokasi: ${assignedSlots.length} slot (${uniqueSlots.size} unik)</div>
+                        <div class="font-bold ${allReservedInTopo ? 'text-emerald-700' : 'text-rose-700'}">${allReservedInTopo ? '✓' : '✗'} Sesi vs Topology API: semua slot terpilih berstatus RESERVED</div>
+                        <div class="font-bold ${ledSynced ? 'text-emerald-700' : 'text-rose-700'}">${ledSynced ? '✓' : '✗'} Topology vs LED API: Kosong ${topoAvail}/${ledSum.green ?? '—'} · Dipesan ${topoResv}/${ledSum.amber ?? '—'} · Terisi ${topoOcc}/${ledSum.red ?? '—'}</div>
+                    </div>
+                    <div class="mt-2 border-t border-slate-200 pt-1.5">${rows}</div>
+                `;
+            }
+
+            // Refresh any open split-view iframes so user sees live sync immediately
+            multiGrid?.querySelectorAll('iframe').forEach((f) => { f.src = f.src; });
+            log(`Uji sinkronisasi ${count} user selesai: ${allSynced ? 'SEMUA SINKRON ✓' : 'ADA PERBEDAAN ✗'}`, allSynced ? 'ok' : 'err');
+        } catch (err) {
+            if (multiReport) {
+                multiReport.innerHTML = `<p class="font-bold text-rose-700">❌ Uji gagal: ${err.message}</p>`;
+            }
+            log(`Uji sinkronisasi gagal: ${err.message}`, 'err');
+        } finally {
+            if (!keepSessions) {
+                await Promise.all(created.map((c) => fetch(`/api/parking/sessions/${c.id}`, {
+                    method: 'DELETE',
+                    headers: { Accept: 'application/json', Authorization: `Bearer ${c.token}` },
+                }).catch(() => {})));
+                await refreshTopology();
+            }
+            btnRunMultiSync.disabled = false;
         }
     });
 

@@ -132,11 +132,45 @@ class SystemCheckController extends Controller
             return response()->json(['message' => 'Panjang kendaraan wajib diisi untuk status MEASURED.'], 422);
         }
 
+        $observed = CarbonImmutable::now()->utc();
+
+        // PostgreSQL timestamp(0) rounds microseconds to whole seconds, so rapid back-to-back
+        // simulator events (e.g. open session -> MEASURED, or CLEAR -> BLOCKED) can land on
+        // the exact same second or 1s behind a rounded-up created_at/valid_from and be ignored.
+        $sensorId = DB::table('sensors')->where('code', $data['sensor_code'])->value('id');
+        if ($sensorId) {
+            $latestValidFrom = DB::table('sensor_state_periods')
+                ->where('sensor_id', $sensorId)
+                ->whereNull('valid_until')
+                ->orderByDesc('valid_from')
+                ->value('valid_from');
+            if ($latestValidFrom) {
+                $minNext = CarbonImmutable::parse($latestValidFrom)->utc()->addSecond();
+                if ($observed->lessThan($minNext)) {
+                    $observed = $minNext;
+                }
+            }
+        }
+
+        if ($data['status'] === 'MEASURED') {
+            $pendingCreatedAt = DB::table('route_sessions')
+                ->whereNull('vehicle_length_m')
+                ->whereNull('ended_at')
+                ->orderByDesc('created_at')
+                ->value('created_at');
+            if ($pendingCreatedAt) {
+                $minAfterOpen = CarbonImmutable::parse($pendingCreatedAt)->utc()->addSecond();
+                if ($observed->lessThan($minAfterOpen)) {
+                    $observed = $minAfterOpen;
+                }
+            }
+        }
+
         $payload = [
             'event_id' => (string) Str::uuid(),
             'sensor_code' => $data['sensor_code'],
             'status' => $data['status'],
-            'observed_at' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s.u\Z'),
+            'observed_at' => $observed->format('Y-m-d\TH:i:s.u\Z'),
             'source' => 'system_check_ui',
         ];
 
@@ -165,6 +199,35 @@ class SystemCheckController extends Controller
             'length_m' => $payload['length_m'] ?? null,
             'ingest' => $ingest,
         ], 201);
+    }
+
+    public function resetGate(Request $request): JsonResponse
+    {
+        $gateCode = trim((string) $request->input('gate_code', ''));
+        $query = DB::table('route_sessions')
+            ->whereNull('vehicle_length_m')
+            ->whereNull('ended_at');
+
+        if ($gateCode !== '') {
+            $gateId = DB::table('parking_nodes')
+                ->where('code', $gateCode)
+                ->where('type', 'ENTRY')
+                ->value('id');
+            if ($gateId) {
+                $query->where('gate_node_id', $gateId);
+            }
+        }
+
+        $cleared = $query->update([
+            'ended_at' => now(),
+            'selected_slot_id' => null,
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'cleared_sessions' => $cleared,
+        ]);
     }
 
     private function measure(callable $callback): array

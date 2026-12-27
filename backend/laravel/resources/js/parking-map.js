@@ -111,16 +111,16 @@ const BLUEPRINTS = {
             { d: 'M 726 96 L 726 326' },
         ],
         labels: [
-            { x: 52,  y: 182, text: '6m', rot: -90 },
-            { x: 748, y: 182, text: '8m', rot: 90 },
-            { x: 278, y: 182, text: '7m', rot: -90 },
-            { x: 420, y: 246, text: '8m', rot: 0 },
-            { x: 52,  y: 294, text: '6m', rot: -90 },
-            { x: 748, y: 294, text: '6m', rot: 90 },
-            { x: 187, y: 344, text: '5m', rot: 0 },
-            { x: 512, y: 344, text: '7m', rot: 0 },
-            { x: 274, y: 500, text: '5m', rot: 0 },
-            { x: 540, y: 514, text: '10m ke Ramp', rot: 0 },
+            { x: 52,  y: 182, text: '6m', rot: -90, edgeCode: 'N4-N6' },
+            { x: 748, y: 182, text: '8m', rot: 90,  edgeCode: 'N5-N7' },
+            { x: 278, y: 182, text: '7m', rot: -90, edgeCode: 'N4-N5' },
+            { x: 420, y: 246, text: '8m', rot: 0,   edgeCode: 'N5-N4' },
+            { x: 52,  y: 294, text: '6m', rot: -90, edgeCode: 'N2-N4' },
+            { x: 748, y: 294, text: '6m', rot: 90,  edgeCode: 'N3-N5' },
+            { x: 187, y: 344, text: '5m', rot: 0,   edgeCode: 'N1-N2' },
+            { x: 512, y: 344, text: '7m', rot: 0,   edgeCode: 'N1-N3' },
+            { x: 274, y: 500, text: '5m', rot: 0,   edgeCode: 'ENTRY-N1' },
+            { x: 540, y: 514, text: '10m ke Ramp', rot: 0, edgeCode: 'N1-L1-RAMP-UP', suffix: ' ke Ramp' },
         ],
         // 100% consistent ONE-WAY traffic flow — ZERO head-on arrows!
         arrows: [
@@ -218,15 +218,15 @@ const BLUEPRINTS = {
             { d: 'M 726 96 L 726 326' },
         ],
         labels: [
-            { x: 52,  y: 182, text: '8m', rot: -90 },
-            { x: 748, y: 182, text: '6m', rot: 90 },
-            { x: 542, y: 182, text: '7m', rot: -90 },
-            { x: 420, y: 246, text: '8m', rot: 0 },
-            { x: 52,  y: 294, text: '6m', rot: -90 },
-            { x: 748, y: 294, text: '6m', rot: 90 },
-            { x: 284, y: 344, text: '7m', rot: 0 },
-            { x: 631, y: 344, text: '5m', rot: 0 },
-            { x: 640, y: 514, text: '10m dari Ramp', rot: 0 },
+            { x: 52,  y: 182, text: '8m', rot: -90, edgeCode: 'N11-N13' },
+            { x: 748, y: 182, text: '6m', rot: 90,  edgeCode: 'N12-N14' },
+            { x: 542, y: 182, text: '7m', rot: -90, edgeCode: 'N11-N12' },
+            { x: 420, y: 246, text: '8m', rot: 0,   edgeCode: 'N12-N11' },
+            { x: 52,  y: 294, text: '6m', rot: -90, edgeCode: 'N9-N11' },
+            { x: 748, y: 294, text: '6m', rot: 90,  edgeCode: 'N10-N12' },
+            { x: 284, y: 344, text: '7m', rot: 0,   edgeCode: 'N8-N9' },
+            { x: 631, y: 344, text: '5m', rot: 0,   edgeCode: 'N8-N10' },
+            { x: 640, y: 514, text: '10m dari Ramp', rot: 0, edgeCode: 'L2-RAMP-UP-N8', suffix: ' dari Ramp' },
         ],
         // Mirrored ONE-WAY traffic flow from L2-RAMP-UP -> N8 -> all slots -> EXIT / RAMP DOWN
         arrows: [
@@ -549,10 +549,11 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
     bp.planters.forEach((pl) => svg.appendChild(drawPlanterIsland(pl.x, pl.y, pl.w)));
 
     // 6. Active Route & Blocked Edge Overlays
-    const blockedSet = new Set([
-        ...(topology.blocked_edge_codes || []),
-        ...(options.blockedEdgeCodes || []),
-    ]);
+    // Always trust LIVE topology.blocked_edge_codes so red hazard lines disappear immediately upon CLEAR.
+    const liveBlocked = Array.isArray(topology.blocked_edge_codes)
+        ? topology.blocked_edge_codes
+        : (options.blockedEdgeCodes || []);
+    const blockedSet = new Set(liveBlocked);
     const routeEdges = options.routeEdgeCodes || [];
 
     const slotsByCode = new Map((topology.slots || []).map((s) => [s.code, s]));
@@ -633,17 +634,7 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
         }));
     });
 
-    // Draw the final glowing blue spur straight from the aisle right into the assigned slot bay!
-    if (destGeom && routeEdges.length > 0) {
-        const d = `M ${destGeom.scx} ${destGeom.aisleY} L ${destGeom.scx} ${destGeom.scy}`;
-        overlayLayer.appendChild(svgEl('path', {
-            d, fill: 'none', stroke: '#0284c7', 'stroke-width': 9, opacity: 0.25, 'stroke-linecap': 'round',
-        }));
-        overlayLayer.appendChild(svgEl('path', {
-            d, fill: 'none', stroke: '#0284c7', 'stroke-width': 4, 'stroke-linecap': 'round',
-            class: 'route-flow-line',
-        }));
-    }
+    // Defer final approach spur until after slotLayer so the slot box never covers the route tip.
     svg.appendChild(overlayLayer);
 
     // 7. Parking Slots from Live Database (A-H on L1, I-P on L2)
@@ -734,13 +725,43 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
 
     svg.appendChild(slotLayer);
 
-    // 8. Distance & Node Labels along the corridors
-    bp.labels.forEach(({ x, y, text, rot }) => {
+    // 7c. Draw the final glowing blue route spur ABOVE slotLayer so it reaches right to the slot's cyan target dot!
+    const currentCodeForSpur = options.currentNodeCode || null;
+    const hasActiveRouteOnFloor = routeEdges.length > 0
+        || (destAnchor && currentCodeForSpur === destAnchor)
+        || (destCode && currentCodeForSpur === destCode);
+    if (destGeom && hasActiveRouteOnFloor) {
+        const targetY = destBox.facingUp ? destBox.y + 9 : destBox.y + destBox.h - 9;
+        const spurD = `M ${destGeom.scx} ${destGeom.aisleY} L ${destGeom.scx} ${targetY}`;
+        const spurLayer = svgEl('g', { 'pointer-events': 'none' });
+        spurLayer.appendChild(svgEl('path', {
+            d: spurD, fill: 'none', stroke: '#0284c7', 'stroke-width': 9, opacity: 0.28, 'stroke-linecap': 'round',
+        }));
+        spurLayer.appendChild(svgEl('path', {
+            d: spurD, fill: 'none', stroke: '#0284c7', 'stroke-width': 4, 'stroke-linecap': 'round',
+            class: 'route-flow-line',
+        }));
+        spurLayer.appendChild(svgEl('circle', {
+            cx: destGeom.scx, cy: targetY, r: 5.5, fill: '#2dd4bf', stroke: '#ffffff', 'stroke-width': 1.8,
+        }));
+        svg.appendChild(spurLayer);
+    }
+
+    // 8. Distance & Node Labels along the corridors (dynamic from live DB edge distances)
+    bp.labels.forEach(({ x, y, text, rot, edgeCode, suffix }) => {
+        let resolvedText = text;
+        if (edgeCode && edgesByCode.has(edgeCode)) {
+            const dist = Number(edgesByCode.get(edgeCode).distance_m);
+            if (Number.isFinite(dist)) {
+                const distLabel = Number.isInteger(dist) ? `${dist}m` : `${dist.toFixed(1)}m`;
+                resolvedText = `${distLabel}${suffix || ''}`;
+            }
+        }
         const t = svgEl('text', {
             x, y, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: '#334155',
             transform: rot ? `rotate(${rot} ${x} ${y})` : undefined,
         });
-        t.textContent = text;
+        t.textContent = resolvedText;
         svg.appendChild(t);
     });
     bp.nodeLabels.forEach(({ x, y, text }) => {
@@ -796,19 +817,21 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
         svg.appendChild(rt);
     });
 
-    // 10. ENTRY + Polisi Tidur + Red Ultrasonic Sensor (Lantai 1 only)
+    // 10. ENTRY + Polisi Tidur + Red Ultrasonic Sensor (Lantai 1 only; hide IoT hardware label in public driver view)
     if (bp.hasEntry) {
-        // Red Ultrasonic Sensor
-        svg.appendChild(svgEl('rect', {
-            x: 224, y: 468, width: 16, height: 16, rx: 3,
-            fill: '#dc2626', stroke: '#7f1d1d', 'stroke-width': 1.2,
-        }));
-        svg.appendChild(svgEl('circle', { cx: 232, cy: 476, r: 9, fill: '#ef4444', opacity: 0.25, class: 'driver-pulse-ring' }));
-        const usTxt = svgEl('text', {
-            x: 216, y: 480, 'text-anchor': 'end', 'font-size': 8.5, 'font-weight': 800, fill: '#991b1b',
-        });
-        usTxt.textContent = 'Sensor Ultrasonik';
-        svg.appendChild(usTxt);
+        if (!options.driverView) {
+            // Red Ultrasonic Sensor (visible for Operator & Simulator)
+            svg.appendChild(svgEl('rect', {
+                x: 224, y: 468, width: 16, height: 16, rx: 3,
+                fill: '#dc2626', stroke: '#7f1d1d', 'stroke-width': 1.2,
+            }));
+            svg.appendChild(svgEl('circle', { cx: 232, cy: 476, r: 9, fill: '#ef4444', opacity: 0.25, class: 'driver-pulse-ring' }));
+            const usTxt = svgEl('text', {
+                x: 216, y: 480, 'text-anchor': 'end', 'font-size': 8.5, 'font-weight': 800, fill: '#991b1b',
+            });
+            usTxt.textContent = 'Sensor Ultrasonik';
+            svg.appendChild(usTxt);
+        }
 
         // Polisi Tidur (speed bump zigzag)
         svg.appendChild(svgEl('path', {
@@ -841,9 +864,24 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
     fTxt.textContent = `${floorObj?.name || floorCode} · ${freeCount}/${totalCount} Kosong`;
     svg.appendChild(fTxt);
 
-    // 12. Live Animated Driver Marker
+    // 12. Live Animated Driver Marker (snaps right in front of the assigned slot bay upon arrival!)
     const currentCode = options.currentNodeCode;
-    const targetPos = currentCode ? bp.nodes[currentCode] : null;
+    let targetPos = null;
+    if (currentCode && bp.slots[currentCode]) {
+        const sBox = bp.slots[currentCode];
+        targetPos = {
+            x: sBox.x + sBox.w / 2,
+            y: sBox.facingUp ? bp.lowerAisleY : bp.midAisleY,
+        };
+    } else if (currentCode && destBox && destAnchor && currentCode === destAnchor) {
+        // Vehicle has arrived at the destination slot's anchor node -> place marker right in front of the slot!
+        targetPos = {
+            x: destBox.x + destBox.w / 2,
+            y: destBox.facingUp ? bp.lowerAisleY : bp.midAisleY,
+        };
+    } else if (currentCode && bp.nodes[currentCode]) {
+        targetPos = bp.nodes[currentCode];
+    }
     if (targetPos) {
         const prevPos = options.previousDriverFloor === floorCode ? options.previousDriverPos : null;
         const mg = svgEl('g', {

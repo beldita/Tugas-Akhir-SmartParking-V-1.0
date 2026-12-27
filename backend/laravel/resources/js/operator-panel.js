@@ -24,6 +24,9 @@ export function initOperatorDashboard(root) {
     const tabsEl = document.getElementById('operator-dashboard-floor-tabs');
     const detailEl = document.getElementById('operator-dashboard-slot-info');
     const topoScript = document.getElementById('operator-initial-topology');
+    const autoToggle = document.getElementById('op-auto-refresh');
+    const refreshBtn = document.getElementById('op-refresh-now');
+    const lastSyncEl = document.getElementById('op-last-sync');
 
     let topology = null;
     try {
@@ -34,6 +37,21 @@ export function initOperatorDashboard(root) {
 
     let selectedFloor = topology?.floors?.[0]?.code || null;
 
+    function floorFreeCount(floorCode) {
+        if (!topology) return { free: 0, total: 0 };
+        const nodesByCode = new Map((topology.nodes || []).map((n) => [n.code, n]));
+        let free = 0;
+        let total = 0;
+        (topology.slots || []).forEach((s) => {
+            const own = nodesByCode.get(s.code);
+            const ref = (own && own.type === 'SLOT') ? own : nodesByCode.get(s.anchor_node_code);
+            if (ref?.floor_code !== floorCode) return;
+            total += 1;
+            if (String(s.status || '').toUpperCase() === 'AVAILABLE') free += 1;
+        });
+        return { free, total };
+    }
+
     function render() {
         if (!svg || !topology) return;
         const floors = topology.floors || [];
@@ -43,12 +61,13 @@ export function initOperatorDashboard(root) {
             tabsEl.innerHTML = '';
             floors.forEach((f) => {
                 const active = f.code === selectedFloor;
+                const { free, total } = floorFreeCount(f.code);
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = `rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                     active ? 'bg-[#5664d2] text-white shadow-xs' : 'text-[#505d69] hover:bg-slate-200/70'
                 }`;
-                btn.textContent = f.name || f.code;
+                btn.textContent = `${f.name || f.code} (${free}/${total})`;
                 btn.addEventListener('click', () => {
                     selectedFloor = f.code;
                     render();
@@ -62,9 +81,9 @@ export function initOperatorDashboard(root) {
                 if (!detailEl) return;
                 detailEl.classList.remove('hidden');
                 detailEl.innerHTML = `
-                    <span class="font-bold text-[#343a40]">Slot ${slot.code}</span>
+                    <span class="font-bold text-[#1e2433]">Slot ${slot.code}</span>
                     <span class="text-[#74788d]">· ${friendlySlotClass(slot.slot_type)}</span>
-                    <span class="text-[#74788d]">· ${slot.length_m ?? '—'}×${slot.width_m ?? '—'}m</span>
+                    <span class="text-[#74788d]">· ${slot.length_m ?? '—'}×${slot.width_m ?? '—'} m</span>
                     <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         slot.status === 'AVAILABLE' ? 'bg-[#1cbb8c]/15 text-[#0f7a5a]' : (slot.status === 'RESERVED' ? 'bg-[#fcb92c]/20 text-[#926100]' : 'bg-slate-200 text-slate-700')
                     }">${friendlyStatusLabel(slot.status)}</span>
@@ -73,7 +92,65 @@ export function initOperatorDashboard(root) {
         });
     }
 
+    async function pollLive() {
+        try {
+            const [topoRes, sumRes] = await Promise.all([
+                fetch('/api/parking/topology', { headers: { Accept: 'application/json' }, cache: 'no-store' }),
+                fetch('/api/copilot/operational-summary', { headers: { Accept: 'application/json' }, cache: 'no-store' }),
+            ]);
+            if (topoRes.ok) {
+                topology = await topoRes.json();
+                render();
+            }
+            if (sumRes.ok) {
+                const data = await sumRes.json();
+                const s = data.stats || {};
+                const setText = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el && val !== undefined && val !== null) el.textContent = String(val);
+                };
+                setText('kpi-available', s.available_slots);
+                setText('kpi-occupied', s.occupied_slots);
+                setText('kpi-reserved', s.reserved_slots);
+                setText('kpi-sessions', s.active_sessions);
+                setText('kpi-blocked', s.blocked_edges);
+                setText('kpi-total-badge', `dari ${s.total_slots ?? 0} slot`);
+                setText('kpi-occupancy-pct', `${s.occupancy_pct ?? 0}%`);
+                setText('op-meta-floors', s.floors_count);
+                setText('op-meta-slots', s.total_slots);
+                setText('op-meta-sensors', s.sensors_count);
+                if (data.copilot_summary) setText('op-copilot-notice', data.copilot_summary);
+
+                const bar = document.getElementById('kpi-occupancy-bar');
+                if (bar && s.occupancy_pct !== undefined) {
+                    bar.style.width = `${s.occupancy_pct}%`;
+                    bar.className = `h-full rounded-full transition-all duration-500 ${
+                        s.occupancy_pct >= 85 ? 'bg-[#ff3d60]' : (s.occupancy_pct >= 60 ? 'bg-[#fcb92c]' : 'bg-[#1cbb8c]')
+                    }`;
+                }
+
+                const blkNum = document.getElementById('kpi-blocked');
+                const blkDesc = document.getElementById('kpi-blocked-desc');
+                const isBlocked = (s.blocked_edges ?? 0) > 0;
+                if (blkNum) blkNum.className = `mt-2 text-3xl font-extrabold tabular-nums ${isBlocked ? 'text-[#ff3d60]' : 'text-[#1e2433]'}`;
+                if (blkDesc) {
+                    blkDesc.className = isBlocked ? 'font-semibold text-[#ff3d60]' : 'text-[#74788d]';
+                    blkDesc.textContent = isBlocked ? 'Perlu pengecekan petugas di lapangan' : 'Seluruh jalur kendaraan lancar';
+                }
+            }
+            if (lastSyncEl) {
+                lastSyncEl.textContent = `Sinkron ${new Date().toLocaleTimeString('id-ID')}`;
+            }
+        } catch {
+            // Keep existing dashboard state on temporary network hiccup
+        }
+    }
+
+    refreshBtn?.addEventListener('click', pollLive);
     render();
+    window.setInterval(() => {
+        if (!document.hidden && autoToggle?.checked) pollLive();
+    }, 3000);
 }
 
 export function initOperatorTopology(root) {

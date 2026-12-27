@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/system/health', [SystemCheckController::class, 'health']);
 Route::get('/system/mqtt-config', [SystemCheckController::class, 'mqttConfig']);
 Route::post('/system/simulate', [SystemCheckController::class, 'simulate']);
+Route::post('/system/simulate/reset-gate', [SystemCheckController::class, 'resetGate']);
 Route::get('/leds/slots', [LedIndicatorController::class, 'index']);
 Route::get('/leds/slots/{code}', [LedIndicatorController::class, 'show']);
 Route::post('/leds/slots/{code}/command', [LedIndicatorController::class, 'command']);

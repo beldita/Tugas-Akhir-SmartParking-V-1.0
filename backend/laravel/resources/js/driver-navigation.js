@@ -48,21 +48,21 @@ function clearStoredSession() {
 
 const STATUS_META = {
     WAITING_FOR_MEASUREMENT: {
-        label: 'Menunggu Sensor',
+        label: 'Menunggu di Gerbang',
         badge: 'bg-sky-400/20 text-sky-200',
         dot: 'bg-sky-300 animate-pulse',
         iconBg: 'bg-sky-500',
         heading: 'Mendeteksi kendaraan Anda…',
-        description: 'Berhenti sejenak di depan sensor gerbang untuk pengukuran otomatis.',
+        description: 'Silakan berhenti sejenak di gerbang masuk, sistem sedang menyiapkan slot terbaik.',
         step: 2,
     },
     PENDING: {
-        label: 'Menghitung Rute',
+        label: 'Menyiapkan Rute',
         badge: 'bg-indigo-400/20 text-indigo-200',
         dot: 'bg-indigo-300 animate-pulse',
         iconBg: 'bg-[#5664d2]',
         heading: 'Mencari slot terbaik…',
-        description: 'Sistem sedang memilih slot dan rute tercepat dari data sensor live.',
+        description: 'Sistem sedang memilih slot kosong terdekat untuk kendaraan Anda.',
         step: 2,
     },
     SUCCESS: {
@@ -280,7 +280,7 @@ export function initDriverNavigation(root) {
         els.slotDetailBadge.className = `rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeStyle}`;
 
         const dimText = slot.length_m && slot.width_m ? `${slot.length_m} × ${slot.width_m} m` : 'Ukuran standar';
-        els.slotDetailMeta.textContent = `${friendlySlotClass(slot.slot_type)} · ${dimText} · Akses via ${slot.anchor_node_code || '—'}`;
+        els.slotDetailMeta.textContent = `${friendlySlotClass(slot.slot_type)} · ${dimText}`;
         els.slotDetailCard.classList.remove('hidden');
     }
 
@@ -332,7 +332,7 @@ export function initDriverNavigation(root) {
     function clearConnectionError() {
         els.connectionBanner.classList.add('hidden');
         els.liveDot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-500';
-        els.lastSyncLabel.textContent = `Sync ${formatTime()}`;
+        els.lastSyncLabel.textContent = `Terhubung · ${formatTime()}`;
         backoffMs = BASE_POLL_MS;
     }
 
@@ -434,6 +434,7 @@ export function initDriverNavigation(root) {
 
         renderParkingFloorMap(els.previewSvg, topology, previewFloor, {
             slotFilter: activeSlotFilter,
+            driverView: true,
             onSlotClick: showSlotDetail,
         });
     }
@@ -498,6 +499,7 @@ export function initDriverNavigation(root) {
             selectedSlotCode: sessionData?.revision?.slot_code || null,
             currentNodeCode: sessionData?.current_node_code || null,
             slotFilter: activeSlotFilter,
+            driverView: true,
             previousDriverFloor,
             previousDriverPos,
             onSlotClick: showSlotDetail,
@@ -661,10 +663,8 @@ export function initDriverNavigation(root) {
             els.statusDescription.textContent = meta.description;
         }
 
-        if (rev?.number) {
-            els.revisionPill.textContent = `Rev #${rev.number}`;
-            els.revisionPill.classList.remove('hidden');
-        } else {
+        // Hide internal revision number from public drivers
+        if (els.revisionPill) {
             els.revisionPill.classList.add('hidden');
         }
 
@@ -709,32 +709,34 @@ export function initDriverNavigation(root) {
             els.vehicleMeta.classList.add('hidden');
         }
 
-        // Ramp transition banner
+        // Ramp transition banner (driver-friendly wording without internal edge codes)
         const transitions = rev?.floor_transitions || [];
         if (transitions.length > 0 && status === 'SUCCESS') {
             els.transitionText.textContent = transitions
-                .map((t) => `${t.from_floor_code} → ${t.to_floor_code} (${t.edge_code || 'ramp'})`)
+                .map((t) => `Menuju ${t.to_floor_code === 'L2' ? 'Lantai 2' : (t.to_floor_code === 'L1' ? 'Lantai 1' : t.to_floor_code)} melalui jalur Ramp`)
                 .join(', ');
             els.transitionBanner.classList.remove('hidden');
         } else {
             els.transitionBanner.classList.add('hidden');
         }
 
-        // Blocked edge banner
-        const blocked = rev?.blocked_edge_codes || [];
+        // Blocked edge banner (driver-friendly wording without internal graph edge codes)
+        const blocked = Array.isArray(topology?.blocked_edge_codes)
+            ? topology.blocked_edge_codes
+            : (rev?.blocked_edge_codes || []);
         if (blocked.length > 0) {
-            els.blockedEdgesText.textContent = `Ruas terhalang: ${blocked.join(', ')}.`;
+            els.blockedEdgesText.textContent = 'Sebagian jalur sedang terhalang. Sistem otomatis mengarahkan Anda lewat jalur alternatif.';
             els.blockedBanner.classList.remove('hidden');
         } else {
             els.blockedBanner.classList.add('hidden');
         }
 
-        // Detect revision update
+        // Detect revision update (without exposing technical Rev #)
         if (rev?.number && lastRevisionNo !== null && rev.number > lastRevisionNo) {
-            els.revisionBannerTitle.textContent = `Rute diperbarui (Rev #${rev.number})`;
+            els.revisionBannerTitle.textContent = 'Rute perjalanan diperbarui';
             els.revisionBannerBody.textContent = rev.slot_code
-                ? `Tujuan saat ini: Slot ${rev.slot_code} (${rev.total_cost_m ?? '—'} m).`
-                : 'Silakan periksa status terbaru pada layar.';
+                ? `Tujuan Anda saat ini: Slot ${rev.slot_code} (${rev.total_cost_m ?? '—'} m).`
+                : 'Silakan periksa arah terbaru pada peta.';
             els.revisionBanner.classList.remove('hidden');
         }
         if (rev?.number) {

@@ -125,7 +125,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-[#d7e4ec]">
                                 <span class="h-1.5 w-1.5 rounded-full bg-[#1cbb8c] animate-pulse"></span>
-                                Sensor IoT Live
+                                Ketersediaan Real-Time
                             </span>
                             <span id="preview-updated-at" class="text-[11px] text-[#adb5bd] tabular-nums">Live</span>
                         </div>
@@ -135,10 +135,10 @@
                             <span id="hero-total-count" class="text-sm font-medium text-[#adb5bd] sm:text-base">slot kosong</span>
                         </div>
                         <h1 class="mt-3 text-lg font-bold leading-snug text-white sm:text-2xl">
-                            Panduan parkir indoor otomatis langsung ke slot terdekat.
+                            Panduan parkir otomatis langsung ke slot kosong terdekat.
                         </h1>
                         <p class="mt-1.5 max-w-md text-xs leading-relaxed text-[#cfd6e0] sm:text-sm">
-                            Sensor gerbang mengukur kendaraan Anda, lalu peta langsung menampilkan jalur tercepat dan menghindar bila ada hambatan.
+                            Pilih gerbang masuk Anda, lalu peta langsung menampilkan jalur tercepat dan otomatis mengalihkan rute bila ada jalur terhalang.
                         </p>
                     </div>
 
@@ -240,10 +240,10 @@
             {{-- How it works strip (4 clear steps) --}}
             <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                 @foreach ([
-                    ['1', 'Pilih Gerbang', 'Masuk lewat pintu sesuai lokasi'],
-                    ['2', 'Sensor Ukur', 'Sistem deteksi ukuran kendaraan'],
-                    ['3', 'Ikuti Rute', 'Garis biru arahkan ke slot kosong'],
-                    ['4', 'Parkir Aman', 'Status slot terupdate otomatis'],
+                    ['1', 'Pilih Gerbang', 'Masuk lewat pintu sesuai lokasi Anda'],
+                    ['2', 'Deteksi Mobil', 'Ukuran kendaraan dikenali otomatis'],
+                    ['3', 'Ikuti Rute', 'Garis biru memandu ke slot kosong'],
+                    ['4', 'Parkir Aman', 'Status slot diperbarui otomatis'],
                 ] as [$num, $title, $desc])
                     <div class="flex items-start gap-2.5 rounded-2xl bg-white p-3.5 shadow-[0_2px_8px_rgba(37,43,59,0.04)]">
                         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2]">{{ $num }}</span>
@@ -290,7 +290,6 @@
                     <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm border border-cyan-700 bg-[#22d3ee]"></span> L2 Kosong</span>
                     <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm border border-amber-500 bg-amber-100"></span> Dipesan</span>
                     <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm border border-slate-500 bg-slate-200"></span> Terisi</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-red-600"></span> Sensor US</span>
                 </div>
             </div>
         </section>
@@ -303,7 +302,7 @@
             <div class="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_8px_rgba(37,43,59,0.04)]">
                 @foreach ([
                     [1, 'Gerbang'],
-                    [2, 'Sensor Ukur'],
+                    [2, 'Deteksi Mobil'],
                     [3, 'Navigasi'],
                     [4, 'Selesai'],
                 ] as [$num, $label])
@@ -425,10 +424,10 @@
                     {{-- Digital Parking Session Card --}}
                     <div class="overflow-hidden rounded-2xl bg-white shadow-[0_4px_16px_rgba(37,43,59,0.06)] ring-1 ring-slate-100">
                         <div class="flex items-center justify-between border-b border-dashed border-slate-200 bg-slate-50/70 px-4 py-2.5 text-[11px] font-semibold text-[#74788d]">
-                            <span class="uppercase tracking-wider">Info Sesi Aktif</span>
+                            <span class="uppercase tracking-wider">Info Parkir Anda</span>
                             <span class="inline-flex items-center gap-1.5 tabular-nums">
                                 <span id="live-dot" class="h-2 w-2 rounded-full bg-[#1cbb8c]"></span>
-                                <span id="last-sync-label">Live</span>
+                                <span id="last-sync-label">Terhubung</span>
                             </span>
                         </div>
                         <div class="grid grid-cols-2 divide-x divide-slate-100 px-2 py-3 text-xs">
@@ -474,9 +473,9 @@
                                     type="button"
                                     id="confirm-current-btn"
                                     class="hidden h-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 lg:flex-1"
-                                    title="Konfirmasi ulang posisi saat ini"
+                                    title="Perbarui posisi dan rute Anda"
                                 >
-                                    Cek Ulang
+                                    Perbarui Rute
                                 </button>
 
                                 <button
@@ -512,7 +511,7 @@
                         <div class="border-t border-slate-100 px-4 pb-4 pt-3">
                             <ol id="route-steps-list" class="space-y-2"></ol>
                             <p id="route-steps-empty" class="py-2 text-center text-xs text-[#74788d]">
-                                Rute akan muncul setelah kendaraan terukur di gerbang.
+                                Panduan arah akan muncul otomatis begitu kendaraan masuk gerbang.
                             </p>
                         </div>
                     </details>

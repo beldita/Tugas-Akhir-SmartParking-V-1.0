@@ -101,20 +101,26 @@
                             </button>
                         </div>
 
+                        @php
+                            $simSettings = \App\Http\Controllers\OperatorSettingsController::currentSettings();
+                            $largeMin = (float) ($simSettings['vehicle_large_min_length_m'] ?? 4.8);
+                            $smallSample = round(max(1.5, $largeMin - 0.3), 1);
+                            $largeSample = round($largeMin + 0.4, 1);
+                        @endphp
                         <div class="space-y-1.5">
                             <p class="font-bold text-slate-700">2. Sensor Ukur Gerbang (US-ENTRY)</p>
                             <div class="grid grid-cols-2 gap-1.5">
-                                <button type="button" id="sim-btn-measure-small" disabled
+                                <button type="button" id="sim-btn-measure-small" data-length="{{ $smallSample }}" disabled
                                         class="rounded-xl bg-emerald-600 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-40">
-                                    Mobil Kecil 4.5m
+                                    Mobil Kecil {{ $smallSample }}m
                                 </button>
-                                <button type="button" id="sim-btn-measure-large" disabled
+                                <button type="button" id="sim-btn-measure-large" data-length="{{ $largeSample }}" disabled
                                         class="rounded-xl bg-indigo-600 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-40">
-                                    Mobil Besar 5.2m
+                                    Mobil Besar {{ $largeSample }}m
                                 </button>
                             </div>
                             <div class="flex min-w-0 gap-1.5">
-                                <input id="sim-custom-length" type="number" step="0.1" min="0.5" max="20" value="4.8"
+                                <input id="sim-custom-length" type="number" step="0.1" min="0.5" max="20" value="{{ $largeMin }}"
                                        class="w-16 shrink-0 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums sm:w-20">
                                 <button type="button" id="sim-btn-measure-custom" disabled
                                         class="min-w-0 flex-1 truncate rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40">
@@ -213,9 +219,67 @@
                     </button>
                 </div>
             </div>
-        </section>
+            {{-- 2b. Multi-User & Multi-Page Concurrent Synchronization Simulator --}}
+            <div class="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">Uji Sinkronisasi Multi-User &amp; Multi-Halaman Serentak</p>
+                        <p class="text-[11px] text-slate-500">Buka beberapa halaman web sekaligus oleh beberapa user dan verifikasi apakah status slot, sesi, dan LED tetap sinkron.</p>
+                    </div>
+                    <span id="multi-sync-badge" class="hidden rounded-full px-2.5 py-0.5 text-[10px] font-bold"></span>
+                </div>
 
-        {{-- 3. Manual Per-Sensor Simulator Trigger (moved here from public driver page for clean MVP UX) --}}
+                <div class="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {{-- Automated Multi-User Sync Check --}}
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+                        <h3 class="text-xs font-bold text-[#5664d2]">A. Uji Sinkronisasi Otomatis (N User Serentak)</h3>
+                        <p class="mt-0.5 text-[11px] text-slate-500">Mensimulasikan beberapa pengemudi masuk serentak lalu memeriksa konsistensi Topology API, LED API, dan anti-bentrok slot.</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                                <span>Jumlah user:</span>
+                                <input id="multi-user-count" type="number" min="2" max="6" value="3" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center tabular-nums">
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
+                                <input id="multi-keep-sessions" type="checkbox" class="rounded border-slate-300 text-[#5664d2]">
+                                <span>Biarkan sesi aktif setelah uji</span>
+                            </label>
+                            <button type="button" id="btn-run-multi-sync" class="rounded-xl bg-[#5664d2] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4552bd] disabled:opacity-50">
+                                Jalankan Uji Sinkronisasi
+                            </button>
+                        </div>
+                        <div id="multi-sync-report" class="mt-3 hidden space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]"></div>
+                    </div>
+
+                    {{-- Multi-Page Concurrent Opener (Split View / Multi-Tab) --}}
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+                        <h3 class="text-xs font-bold text-emerald-700">B. Buka Beberapa Halaman Sekaligus (Split View / Tab Baru)</h3>
+                        <p class="mt-0.5 text-[11px] text-slate-500">Buka kombinasi halaman pengemudi &amp; operator bersamaan untuk melihat sinkronisasi realtime di layar.</p>
+                        <div class="mt-3 grid grid-cols-3 gap-2 text-[11px]">
+                            <label class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-center">
+                                <span class="block font-semibold text-slate-700">Pengemudi (/)</span>
+                                <input id="multi-page-driver" type="number" min="0" max="4" value="2" class="mt-1 w-14 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-center tabular-nums">
+                            </label>
+                            <label class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-center">
+                                <span class="block font-semibold text-slate-700">Operator</span>
+                                <input id="multi-page-operator" type="number" min="0" max="2" value="1" class="mt-1 w-14 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-center tabular-nums">
+                            </label>
+                            <label class="rounded-lg border border-slate-200 bg-slate-50 p-2 text-center">
+                                <span class="block font-semibold text-slate-700">Sensor Health</span>
+                                <input id="multi-page-health" type="number" min="0" max="2" value="1" class="mt-1 w-14 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-center tabular-nums">
+                            </label>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <button type="button" id="btn-multi-open-grid" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Buka di Split View</button>
+                            <button type="button" id="btn-multi-open-tabs" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">Buka di Tab Baru</button>
+                            <button type="button" id="btn-multi-refresh-grid" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Refresh Panel</button>
+                            <button type="button" id="btn-multi-clear-grid" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">Tutup Panel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="multi-page-grid" class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2"></div>
+            </div>
+        </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" @if(config('parking.manual_sensor_panel')) data-manual-sensor-panel @endif>
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>

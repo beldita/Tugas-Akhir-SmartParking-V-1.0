@@ -154,7 +154,7 @@
                 </button>
                 <div class="hidden sm:flex items-center gap-2 rounded-full bg-[#f1f5f7] px-3.5 py-1.5 text-xs font-medium text-[#505d69]">
                     <span class="h-2 w-2 rounded-full bg-[#1cbb8c]"></span>
-                    <span>Sistem Aktif · Multi-Lantai</span>
+                    <span>Panel Operasional Parkir</span>
                 </div>
             </div>
 
