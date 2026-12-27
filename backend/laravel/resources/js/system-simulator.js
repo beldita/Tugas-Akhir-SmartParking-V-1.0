@@ -550,7 +550,27 @@ export function initSystemSimulator() {
             await resetPendingGate();
             await clearAllCorridors();
 
-            if (name === 'far-slot') {
+            if (name === 'l1-small-car') {
+                showScenarioStatus('[1/4] Menyiapkan denah Lantai 1 (kondisi normal)…');
+                await applySlotPreset('default');
+                await openSessionNow();
+                showScenarioStatus('[2/4] Mobil Kecil (4.3m) masuk & diukur di gerbang US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 4.3);
+                await sleep(650);
+                showScenarioStatus(`[3/4] Rute ke Slot ${sessionData?.revision?.slot_code || 'L1'} siap — melaju mengikuti panduan…`);
+                await driveToSlot(600);
+                showScenarioStatus(`[4/4] Mobil Kecil tiba & parkir di Slot ${sessionData?.revision?.slot_code || 'tujuan'} (Lantai 1)!`);
+            } else if (name === 'l1-large-car') {
+                showScenarioStatus('[1/4] Menyiapkan denah Lantai 1 (kondisi normal)…');
+                await applySlotPreset('default');
+                await openSessionNow();
+                showScenarioStatus('[2/4] Mobil Besar / SUV (5.2m) masuk & diukur di gerbang US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                await sleep(650);
+                showScenarioStatus(`[3/4] Sistem memilih slot Besar (5.5×3m) → Slot ${sessionData?.revision?.slot_code || 'L1'}…`);
+                await driveToSlot(600);
+                showScenarioStatus(`[4/4] Mobil Besar tiba & parkir di Slot ${sessionData?.revision?.slot_code || 'tujuan'} (Lantai 1)!`);
+            } else if (name === 'far-slot') {
                 showScenarioStatus('[1/5] Memenuhi Lantai 1 (A–H) & membuka semua koridor…');
                 await applySlotPreset('fill-l1');
                 await sendSensor('LDR-I', 'AVAILABLE');
