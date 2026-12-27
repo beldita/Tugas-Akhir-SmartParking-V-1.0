@@ -200,33 +200,37 @@
                             <button type="button" data-run-scenario="l1-small-car" class="group flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-[11px] font-extrabold text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white">1</span>
                                 <span class="min-w-0">
-                                    <span class="inline-block rounded bg-emerald-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800">L1 · Kecil · Dekat</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">Parkir Normal (4.3m)</span>
-                                    <span class="mt-0.5 block text-[10px] leading-snug text-slate-500">City car ke slot terdekat L1</span>
+                                    <span class="inline-block rounded bg-emerald-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800">L1 · Slot Dekat</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Parkir Normal L1</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Kecil · 4.3 m</span>
+                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">City car masuk gerbang ke slot terdekat L1</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="l1-large-car" class="group flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-indigo-500 hover:bg-indigo-50/50 hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[11px] font-extrabold text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white">2</span>
                                 <span class="min-w-0">
-                                    <span class="inline-block rounded bg-indigo-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-indigo-800">L1 · Besar · Dekat</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">SUV/MPV (5.2m)</span>
-                                    <span class="mt-0.5 block text-[10px] leading-snug text-slate-500">Slot Besar terdekat L1 (5.5×3m)</span>
+                                    <span class="inline-block rounded bg-indigo-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-indigo-800">L1 · Slot Dekat</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Parkir SUV/MPV L1</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">Filter ke slot Besar terdekat L1 (5.5×3m)</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="l1-small-far" class="group flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-teal-500 hover:bg-teal-50/50 hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-[11px] font-extrabold text-teal-800 group-hover:bg-teal-600 group-hover:text-white">3</span>
                                 <span class="min-w-0">
-                                    <span class="inline-block rounded bg-teal-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-teal-800">L1 · Kecil · Jauh</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">Slot Jauh L1 (4.3m)</span>
-                                    <span class="mt-0.5 block text-[10px] leading-snug text-slate-500">Baris depan penuh → ke slot atas (B/D)</span>
+                                    <span class="inline-block rounded bg-teal-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-teal-800">L1 · Slot Jauh</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Baris Atas L1</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Kecil · 4.3 m</span>
+                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">Baris depan penuh → diarahkan ke slot atas (B/D)</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="l1-large-far" class="group flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-violet-500 hover:bg-violet-50/50 hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-[11px] font-extrabold text-violet-800 group-hover:bg-violet-600 group-hover:text-white">4</span>
                                 <span class="min-w-0">
-                                    <span class="inline-block rounded bg-violet-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-violet-800">L1 · Besar · Jauh</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">Slot Jauh L1 (5.2m)</span>
-                                    <span class="mt-0.5 block text-[10px] leading-snug text-slate-500">Baris depan penuh → ke slot atas (A/C)</span>
+                                    <span class="inline-block rounded bg-violet-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-violet-800">L1 · Slot Jauh</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Baris Atas L1</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">Baris depan penuh → diarahkan ke slot atas (A/C)</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="congestion-recover" class="group flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-amber-500 hover:bg-amber-50/50 hover:shadow-xs disabled:opacity-50">
@@ -234,7 +238,8 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-amber-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-800">L1 · Reroute</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Macet N2 → N3</span>
-                                    <span class="mt-0.5 block text-[10px] leading-snug text-slate-500">Lorong N2 terhalang → pindah N3</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Kecil · 4.5 m</span>
+                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">Lorong N2 terhalang → dialihkan lewat N3</span>
                                 </span>
                             </button>
                         </div>
@@ -247,17 +252,19 @@
                             <button type="button" data-run-scenario="l2-small-far" class="group flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-sky-500 hover:bg-sky-50/50 hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-[11px] font-extrabold text-sky-800 group-hover:bg-sky-600 group-hover:text-white">6</span>
                                 <span class="min-w-0">
-                                    <span class="inline-block rounded bg-sky-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-sky-800">L2 · Kecil · Jauh</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">Slot Jauh L2 (4.3m)</span>
-                                    <span class="mt-0.5 block text-[10.5px] leading-snug text-slate-500">L1 &amp; L2 depan penuh → naik Ramp ke slot atas (L/J)</span>
+                                    <span class="inline-block rounded bg-sky-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-sky-800">L2 · Slot Jauh</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Naik Ramp ke Baris Atas L2</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Kecil · 4.3 m</span>
+                                    <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">L1 &amp; L2 depan penuh → naik Ramp ke slot atas (L/J)</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="far-slot" class="group flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-cyan-500 hover:bg-cyan-50/50 hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-[11px] font-extrabold text-cyan-800 group-hover:bg-cyan-600 group-hover:text-white">7</span>
                                 <span class="min-w-0">
-                                    <span class="inline-block rounded bg-cyan-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-cyan-800">L2 · Besar · Jauh</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">Slot Terjauh L2 (5.2m)</span>
-                                    <span class="mt-0.5 block text-[10.5px] leading-snug text-slate-500">L1 &amp; L2 depan penuh → naik Ramp ke sudut jauh (I/K)</span>
+                                    <span class="inline-block rounded bg-cyan-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-cyan-800">L2 · Slot Jauh</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Naik Ramp ke Sudut Terjauh L2</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">L1 &amp; L2 depan penuh → naik Ramp ke sudut jauh (I/K)</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="l2-obstacle" class="group flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-rose-500 hover:bg-rose-50/50 hover:shadow-xs disabled:opacity-50">
@@ -265,7 +272,8 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-rose-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-800">L2 · Reroute</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Rintangan L2 (N9 → N10)</span>
-                                    <span class="mt-0.5 block text-[10.5px] leading-snug text-slate-500">Lorong N9 macet → otomatis dialihkan lewat N10 ke slot</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">Lorong N9 macet → otomatis dialihkan lewat N10 ke slot</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="ramp-blocked" class="group flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-rose-500 hover:bg-rose-50/50 hover:shadow-xs disabled:opacity-50">
@@ -273,15 +281,17 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-rose-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-800">Darurat · Recovery</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Ramp Ditutup → Pulih</span>
-                                    <span class="mt-0.5 block text-[10.5px] leading-snug text-slate-500">Uji aman NO_ROUTE saat Ramp tutup lalu pulih otomatis</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">Uji aman NO_ROUTE saat Ramp tutup lalu pulih otomatis</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="rush-hour" class="group flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.05] hover:shadow-xs disabled:opacity-50">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">10</span>
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-[#5664d2]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5664d2]">Jam Sibuk · 3 Mobil</span>
-                                    <span class="mt-1 block text-xs font-bold text-slate-900">Kecil, Besar, Kecil</span>
-                                    <span class="mt-0.5 block text-[10.5px] leading-snug text-slate-500">3 mobil antre bergantian mengisi slot tanpa bentrok</span>
+                                    <span class="mt-1 block text-xs font-bold text-slate-900">Antre 3 Mobil Bergantian</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Kecil 4.3m · Besar 5.4m · Kecil 4.6m</span>
+                                    <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">3 mobil mengisi slot berbeda berurutan tanpa bentrok</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="bool-esp32" class="group flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-slate-500 hover:bg-slate-100/80 hover:shadow-xs disabled:opacity-50">
@@ -289,7 +299,8 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-slate-200/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-700">IoT · ESP32</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Payload Sensor Mentah</span>
-                                    <span class="mt-0.5 block text-[10.5px] leading-snug text-slate-500">Uji format boolean ESP32 (detected / occupied)</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 4.8 m</span>
+                                    <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">Uji format boolean ESP32 (detected / occupied)</span>
                                 </span>
                             </button>
                         </div>
