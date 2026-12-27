@@ -151,7 +151,7 @@ def scenario_steps(name: str) -> list[tuple[str, str | None, float | None, dict[
             ("LDR-I", "AVAILABLE", None, None, "Pastikan slot jauh L2-I tersedia"),
             ("LDR-P", "AVAILABLE", None, None, "Pastikan slot jauh L2-P tersedia"),
             ("US-RAMP-L1-L2", "CLEAR", None, None, "Pastikan Ramp L1->L2 terbuka"),
-            (GATE_SENSOR, "MEASURED", 5.2, None, "Mobil BESAR 5.2m masuk ENTRY -> diarahkan ke Lantai 2"),
+            (GATE_SENSOR, "MEASURED", 11.2, None, "Mobil BESAR 11.2m masuk ENTRY -> diarahkan ke Lantai 2"),
             ("US-N1", "PASSING", None, None, "Tracking live: melewati N1"),
             ("US-RAMP-L1-L2", "PASSING", None, None, "Tracking live: naik Ramp L1->L2"),
             ("US-N8", "PASSING", None, None, "Tracking live: tiba di N8 Lantai 2"),
@@ -161,9 +161,9 @@ def scenario_steps(name: str) -> list[tuple[str, str | None, float | None, dict[
         return [
             *[(f"LDR-{s}", "OCCUPIED", None, None, f"Isi slot L1 ({s}) -> arahkan ke Lantai 2") for s in L1_SLOTS],
             ("LDR-I", "AVAILABLE", None, None, "Pastikan slot L2-I kosong"),
-            ("LDR-L", "AVAILABLE", None, None, "Pastikan slot L2-L kosong"),
+            ("LDR-P", "AVAILABLE", None, None, "Pastikan slot LARGE L2-P kosong"),
             ("US-RAMP-L1-L2", "CLEAR", None, None, "Buka Ramp L1->L2"),
-            (GATE_SENSOR, "MEASURED", 5.2, None, "Mobil BESAR 5.2m masuk -> rute ke Lantai 2"),
+            (GATE_SENSOR, "MEASURED", 11.2, None, "Mobil BESAR 11.2m masuk -> rute ke Lantai 2"),
             ("US-N8", "PASSING", None, None, "Tracking live: mobil sudah di Lantai 2 (N8)"),
             ("US-N9", "BLOCKED", None, None, "Rintangan di lorong N9 Lantai 2 -> picu reroute!"),
             ("US-N10", "BLOCKED", None, None, "Rintangan di lorong N10 Lantai 2 -> uji isolasi rute!"),
@@ -175,7 +175,7 @@ def scenario_steps(name: str) -> list[tuple[str, str | None, float | None, dict[
         return [
             *[(f"LDR-{s}", "OCCUPIED", None, None, f"Penuhi seluruh slot L1 ({s})") for s in L1_SLOTS],
             ("US-RAMP-L1-L2", "BLOCKED", None, None, "Blokir satu-satunya Ramp L1->L2 -> harus NO_ROUTE"),
-            (GATE_SENSOR, "MEASURED", 5.2, None, "Uji mobil masuk saat Ramp tertutup (uji NO_ROUTE aman)"),
+            (GATE_SENSOR, "MEASURED", 11.2, None, "Uji mobil LARGE 11.2m saat Ramp tertutup (NO_ROUTE)"),
             ("US-RAMP-L1-L2", "CLEAR", None, None, "Buka kembali Ramp L1->L2 -> uji auto-recovery!"),
         ]
 
@@ -186,7 +186,7 @@ def scenario_steps(name: str) -> list[tuple[str, str | None, float | None, dict[
             ("US-N3", "CLEAR", None, None, "Pastikan koridor N3 lancar"),
             (GATE_SENSOR, "MEASURED", 4.3, None, "Mobil #1 (SMALL 4.3m) masuk"),
             ("LDR-E", "OCCUPIED", None, None, "Mobil #1 menempati slot E"),
-            (GATE_SENSOR, "MEASURED", 5.4, None, "Mobil #2 (LARGE 5.4m) masuk bergantian"),
+            (GATE_SENSOR, "MEASURED", 11.4, None, "Mobil #2 (LARGE 11.4m) masuk bergantian"),
             ("LDR-H", "OCCUPIED", None, None, "Mobil #2 menempati slot H"),
             (GATE_SENSOR, "MEASURED", 4.6, None, "Mobil #3 (SMALL 4.6m) masuk bergantian"),
             ("LDR-G", "OCCUPIED", None, None, "Mobil #3 menempati slot G"),
@@ -194,7 +194,7 @@ def scenario_steps(name: str) -> list[tuple[str, str | None, float | None, dict[
 
     if name == "bool-esp32":
         return [
-            (GATE_SENSOR, None, 4.8, None, "ESP32 Gate: hanya kirim length_m (otomatis MEASURED)"),
+            (GATE_SENSOR, None, 4.8, None, "ESP32 Gate: SMALL 4.8m, hanya kirim length_m (otomatis MEASURED)"),
             ("US-N2", None, None, {"detected": True}, "ESP32 Langit-langit: detected=true (PASSING)"),
             ("US-N2", None, None, {"detected": False}, "ESP32 Langit-langit: detected=false (CLEAR)"),
             ("LDR-A", None, None, {"occupied": True}, "ESP32 LDR: occupied=true (OCCUPIED)"),
@@ -243,7 +243,7 @@ def interactive_menu(host: str, port: int, site: str) -> None:
 
     menu = """Pilih aksi:
   1) US-ENTRY -> Ukur kendaraan KECIL (4.5 m)
-  2) US-ENTRY -> Ukur kendaraan BESAR (5.2 m)
+  2) US-ENTRY -> Ukur kendaraan BESAR (11.2 m)
   3) US-ENTRY -> Ukur panjang kustom
   4) Sensor langit-langit (US-N1..N14 / US-RAMP-L1-L2) -> PASSING / CLEAR / BLOCKED
   5) Toggle okupansi slot LDR (A - P) -> AVAILABLE / OCCUPIED
@@ -274,7 +274,7 @@ def interactive_menu(host: str, port: int, site: str) -> None:
             if choice == "1":
                 publish(host, port, site, GATE_SENSOR, "MEASURED", 4.5)
             elif choice == "2":
-                publish(host, port, site, GATE_SENSOR, "MEASURED", 5.2)
+                publish(host, port, site, GATE_SENSOR, "MEASURED", 11.2)
             elif choice == "3":
                 raw = input("Masukkan panjang kendaraan (m, contoh 4.8): ").strip().replace(",", ".")
                 publish(host, port, site, GATE_SENSOR, "MEASURED", float(raw))

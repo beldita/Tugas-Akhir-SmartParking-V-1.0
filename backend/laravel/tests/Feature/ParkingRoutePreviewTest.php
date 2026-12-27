@@ -28,13 +28,13 @@ class ParkingRoutePreviewTest extends TestCase
             ]),
         ]);
 
-        $this->post(route('parking.preview'), ['length_m' => 5.0])
+        $this->post(route('parking.preview'), ['length_m' => 11.0])
             ->assertOk()
             ->assertSee('Slot L2-A01')
             ->assertSee('Lantai 2')
             ->assertSee('32 m');
         Http::assertSent(fn ($request) => $request['vehicle']['vehicle_type'] === 'LARGE'
-            && (float) $request['vehicle']['width_m'] === 3.0);
+            && (float) $request['vehicle']['width_m'] === 5.0);
     }
 
     public function test_preview_shows_when_no_route_is_available(): void
@@ -46,6 +46,6 @@ class ParkingRoutePreviewTest extends TestCase
             ->assertOk()
             ->assertSee('Belum ada slot yang cocok dan dapat dijangkau.');
         Http::assertSent(fn ($request) => $request['vehicle']['vehicle_type'] === 'SMALL'
-            && (float) $request['vehicle']['width_m'] === 2.0);
+            && (float) $request['vehicle']['width_m'] === 5.0);
     }
 }

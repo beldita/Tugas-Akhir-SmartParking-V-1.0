@@ -93,7 +93,11 @@ class DriverNavigation
             return;
         }
 
-        [$type, $width] = ParkingRoutePlanner::classifyLength($length);
+        $classification = ParkingRoutePlanner::classifyLength($length);
+        if ($classification === null) {
+            return;
+        }
+        [$type, $width] = $classification;
         $sessionMinutes = (int) \App\Http\Controllers\OperatorSettingsController::currentSettings()['session_minutes'];
         DB::table('route_sessions')->where('id', $session->id)->update([
             'vehicle_type' => $type, 'vehicle_length_m' => $length, 'vehicle_width_m' => $width,

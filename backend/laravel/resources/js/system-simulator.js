@@ -360,7 +360,7 @@ export function initSystemSimulator() {
     };
 
     btnMeasureSmall?.addEventListener('click', () => handleMeasure(parseFloat(btnMeasureSmall.dataset.length || '4.5')));
-    btnMeasureLarge?.addEventListener('click', () => handleMeasure(parseFloat(btnMeasureLarge.dataset.length || '5.2')));
+    btnMeasureLarge?.addEventListener('click', () => handleMeasure(parseFloat(btnMeasureLarge.dataset.length || '11.2')));
     btnMeasureCustom?.addEventListener('click', () => handleMeasure(parseFloat(customLenInput?.value || '4.8')));
 
     btnStep?.addEventListener('click', async () => {
@@ -564,10 +564,10 @@ export function initSystemSimulator() {
                 showScenarioStatus('[1/4] Menyiapkan denah Lantai 1 (kondisi normal)…');
                 await applySlotPreset('default');
                 await openSessionNow();
-                showScenarioStatus('[2/4] Mobil Besar / SUV (5.2m) masuk & diukur di gerbang US-ENTRY…');
-                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                showScenarioStatus('[2/4] Mobil Besar (11.2m) masuk & diukur di gerbang US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 11.2);
                 await sleep(650);
-                showScenarioStatus(`[3/4] Sistem memilih slot Besar (5.5×3m) → Slot ${sessionData?.revision?.slot_code || 'L1'}…`);
+                showScenarioStatus(`[3/4] Sistem memilih slot Besar (20×5m) → Slot ${sessionData?.revision?.slot_code || 'L1'}…`);
                 await driveToSlot(600);
                 showScenarioStatus(`[4/4] Mobil Besar tiba & parkir di Slot ${sessionData?.revision?.slot_code || 'tujuan'} (Lantai 1)!`);
             } else if (name === 'l1-small-far') {
@@ -592,8 +592,8 @@ export function initSystemSimulator() {
                 await sendSensor('LDR-A', 'AVAILABLE');
                 await sendSensor('LDR-C', 'AVAILABLE');
                 await openSessionNow();
-                showScenarioStatus('[2/4] Mobil Besar (5.2m) masuk gerbang US-ENTRY…');
-                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                showScenarioStatus('[2/4] Mobil Besar (11.2m) masuk gerbang US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 11.2);
                 await sleep(650);
                 showScenarioStatus(`[3/4] Melaju jauh ke baris atas Lantai 1 → Slot ${sessionData?.revision?.slot_code || 'A'}…`);
                 await driveToSlot(600);
@@ -625,8 +625,8 @@ export function initSystemSimulator() {
                 await sendSensor('LDR-I', 'AVAILABLE');
                 await sendSensor('LDR-K', 'AVAILABLE');
                 await openSessionNow();
-                showScenarioStatus('[2/5] Mobil Besar (5.2m) diukur di US-ENTRY…');
-                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                showScenarioStatus('[2/5] Mobil Besar (11.2m) diukur di US-ENTRY…');
+                await sendSensor('US-ENTRY', 'MEASURED', 11.2);
                 await sleep(650);
                 showScenarioStatus('[3/5] Tracking mobil melewati N1…');
                 await sendSensor('US-N1', 'PASSING');
@@ -642,7 +642,7 @@ export function initSystemSimulator() {
                 await sendSensor('LDR-I', 'AVAILABLE');
                 await sendSensor('LDR-P', 'AVAILABLE');
                 await openSessionNow();
-                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                await sendSensor('US-ENTRY', 'MEASURED', 11.2);
                 await sleep(650);
                 showScenarioStatus('[2/5] Mobil naik Ramp menuju Lantai 2 (N8)…');
                 await sendSensor('US-N8', 'PASSING');
@@ -658,8 +658,8 @@ export function initSystemSimulator() {
                 await applySlotPreset('fill-l1');
                 await sendSensor('US-RAMP-L1-L2', 'BLOCKED');
                 await openSessionNow();
-                showScenarioStatus('[2/4] Uji mobil masuk saat Ramp tertutup (NO_ROUTE)…');
-                await sendSensor('US-ENTRY', 'MEASURED', 5.2);
+                showScenarioStatus('[2/4] Uji mobil Besar (11.2m) saat Ramp tertutup (NO_ROUTE)…');
+                await sendSensor('US-ENTRY', 'MEASURED', 11.2);
                 await sleep(950);
                 showScenarioStatus('[3/4] Membuka Ramp kembali (auto-recovery)…');
                 await sendSensor('US-RAMP-L1-L2', 'CLEAR');
@@ -676,9 +676,9 @@ export function initSystemSimulator() {
                 const firstSlot = sessionData?.revision?.slot_code || 'E';
                 await sendSensor(`LDR-${firstSlot}`, 'OCCUPIED');
                 await closeCurrentSession();
-                showScenarioStatus('[3/4] Mobil #2 (5.4m) masuk & menempati slot kedua…');
+                showScenarioStatus('[3/4] Mobil #2 (11.4m) masuk & menempati slot kedua…');
                 await openSessionNow();
-                await sendSensor('US-ENTRY', 'MEASURED', 5.4);
+                await sendSensor('US-ENTRY', 'MEASURED', 11.4);
                 await sleep(550);
                 const secondSlot = sessionData?.revision?.slot_code || 'H';
                 await sendSensor(`LDR-${secondSlot}`, 'OCCUPIED');
@@ -692,7 +692,7 @@ export function initSystemSimulator() {
                 showScenarioStatus('[1/5] Reset slot default untuk uji payload boolean ESP32…');
                 await applySlotPreset('default');
                 await openSessionNow();
-                await sendRawTelemetry({ sensor_code: 'US-ENTRY', length_m: 4.8 }, 'ESP32 Gate: length_m=4.8 (otomatis MEASURED)');
+                await sendRawTelemetry({ sensor_code: 'US-ENTRY', length_m: 4.8 }, 'ESP32 Gate: SMALL, length_m=4.8 (otomatis MEASURED)');
                 await sleep(550);
                 await sendRawTelemetry({ sensor_code: 'US-N2', detected: true }, 'ESP32 Ceiling: detected=true (PASSING)');
                 await sleep(550);
@@ -849,7 +849,7 @@ export function initSystemSimulator() {
             await closeCurrentSession();
             await resetPendingGate(gate);
 
-            const sampleLengths = [4.2, 5.2, 4.5, 5.4, 4.3, 5.1];
+            const sampleLengths = [4.2, 11.2, 4.5, 11.4, 4.3, 11.1];
             for (let i = 0; i < count; i += 1) {
                 const openRes = await fetch('/api/parking/sessions', {
                     method: 'POST',

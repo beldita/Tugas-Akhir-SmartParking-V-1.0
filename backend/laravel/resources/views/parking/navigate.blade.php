@@ -271,7 +271,6 @@
                     <button type="button" data-slot-filter="ALL" class="rounded-full bg-[#252b3b] px-3 py-1 text-[11px] font-bold text-white">Semua</button>
                     <button type="button" data-slot-filter="AVAILABLE" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">Kosong</button>
                     <button type="button" data-slot-filter="SMALL" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">Kecil (S)</button>
-                    <button type="button" data-slot-filter="MEDIUM" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">Sedang (M)</button>
                     <button type="button" data-slot-filter="LARGE" class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">Besar (L)</button>
                 </div>
 
@@ -394,7 +393,6 @@
                             <button type="button" data-slot-filter="ALL" class="rounded-full bg-[#252b3b] px-2.5 py-0.5 text-[11px] font-bold text-white">Semua</button>
                             <button type="button" data-slot-filter="AVAILABLE" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">Kosong</button>
                             <button type="button" data-slot-filter="SMALL" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">S</button>
-                            <button type="button" data-slot-filter="MEDIUM" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">M</button>
                             <button type="button" data-slot-filter="LARGE" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">L</button>
                         </div>
 

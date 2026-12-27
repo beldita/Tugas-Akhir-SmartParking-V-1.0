@@ -61,8 +61,8 @@ class SmartParkingTopologySeeder extends Seeder
         if (! DB::table('parking_slots')->where('code', 'L2-A01')->exists()) {
             DB::table('parking_slots')->insert([
                 'id' => (string) Str::uuid(), 'code' => 'L2-A01', 'anchor_node_id' => $nodeIds['L2-SLOT-A'],
-                'status' => 'AVAILABLE', 'vehicle_types' => json_encode(['CAR', 'LARGE']), 'length_m' => 5.5,
-                'width_m' => 3.0, 'slot_type' => 'LARGE', 'created_at' => $now, 'updated_at' => $now,
+                'status' => 'AVAILABLE', 'vehicle_types' => json_encode(['CAR', 'LARGE']), 'length_m' => 20.0,
+                'width_m' => 5.0, 'slot_type' => 'LARGE', 'created_at' => $now, 'updated_at' => $now,
             ]);
         } else {
             $legacySlot = DB::table('parking_slots')->where('code', 'L2-A01')
@@ -72,15 +72,15 @@ class SmartParkingTopologySeeder extends Seeder
             if ($legacySlot && json_decode($legacySlot->vehicle_types ?: '[]', true) === ['CAR']) {
                 DB::table('parking_slots')->where('id', $legacySlot->id)->whereNull('slot_type')->update([
                     'vehicle_types' => json_encode(['CAR', 'LARGE']), 'slot_type' => 'LARGE',
-                    'width_m' => 3.0, 'updated_at' => $now,
+                    'length_m' => 20.0, 'width_m' => 5.0, 'updated_at' => $now,
                 ]);
             }
         }
         if (! DB::table('parking_slots')->where('code', 'L1-B01')->exists()) {
             DB::table('parking_slots')->insert([
                 'id' => (string) Str::uuid(), 'code' => 'L1-B01', 'anchor_node_id' => $nodeIds['L1-SLOT-B'],
-                'status' => 'AVAILABLE', 'vehicle_types' => json_encode(['SMALL', 'MEDIUM']),
-                'slot_type' => 'MEDIUM', 'length_m' => 5.0, 'width_m' => 2.8,
+                'status' => 'AVAILABLE', 'vehicle_types' => json_encode(['SMALL']),
+                'slot_type' => 'SMALL', 'length_m' => 10.0, 'width_m' => 5.0,
                 'created_at' => $now, 'updated_at' => $now,
             ]);
         }

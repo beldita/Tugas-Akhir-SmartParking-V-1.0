@@ -12,16 +12,14 @@ export function svgEl(tag, attrs = {}) {
 
 export function friendlySlotClass(slotType) {
     const t = String(slotType || '').toUpperCase();
-    if (t === 'SMALL') return 'Kecil (S)';
-    if (t === 'MEDIUM') return 'Sedang (M)';
+    if (t === 'SMALL' || t === 'MEDIUM') return 'Kecil (S)';
     if (t === 'LARGE') return 'Besar (L)';
     return 'Umum';
 }
 
 export function shortSlotClass(slotType) {
     const t = String(slotType || '').toUpperCase();
-    if (t === 'SMALL') return 'S';
-    if (t === 'MEDIUM') return 'M';
+    if (t === 'SMALL' || t === 'MEDIUM') return 'S';
     if (t === 'LARGE') return 'L';
     return '';
 }
@@ -71,7 +69,7 @@ const BLUEPRINTS = {
             { x: 187, y: 294, w: 116 },
             { x: 512, y: 294, w: 248 },
         ],
-        // Exact slot boxes inside the 4 islands (5.5m LARGE taller than 4.8m MEDIUM)
+        // Slot boxes at the original blueprint coordinates
         slots: {
             A: { x: 154, y: 136, w: 66, h: 86, facingUp: false },
             B: { x: 364, y: 136, w: 66, h: 72, facingUp: false },
@@ -671,8 +669,8 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
 
     Object.entries(bp.slots).forEach(([code, box]) => {
         const slot = slotsByCode.get(code) || {
-            code, status: 'AVAILABLE', slot_type: box.h > 80 ? 'LARGE' : 'MEDIUM',
-            length_m: box.h > 80 ? 5.5 : 4.8, width_m: box.h > 80 ? 3.0 : 2.8,
+            code, status: 'AVAILABLE', slot_type: box.h > 80 ? 'LARGE' : 'SMALL',
+            length_m: box.h > 80 ? 20 : 10, width_m: 5,
         };
         totalCount += 1;
         if (String(slot.status || '').toUpperCase() === 'AVAILABLE') freeCount += 1;
@@ -681,7 +679,7 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
         const slotType = String(slot.slot_type || '').toUpperCase();
         let dimmed = false;
         if (slotFilter === 'AVAILABLE' && status !== 'AVAILABLE') dimmed = true;
-        if (['SMALL', 'MEDIUM', 'LARGE'].includes(slotFilter) && slotType !== slotFilter) dimmed = true;
+        if (['SMALL', 'LARGE'].includes(slotFilter) && shortSlotClass(slotType) !== shortSlotClass(slotFilter)) dimmed = true;
 
         const bay = drawBlueprintBay(box, slot, {
             isSelected: code === selectedSlotCode,
@@ -730,7 +728,7 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
             const slotType = String(slot.slot_type || '').toUpperCase();
             let dimmed = false;
             if (slotFilter === 'AVAILABLE' && status !== 'AVAILABLE') dimmed = true;
-            if (['SMALL', 'MEDIUM', 'LARGE'].includes(slotFilter) && slotType !== slotFilter) dimmed = true;
+            if (['SMALL', 'LARGE'].includes(slotFilter) && shortSlotClass(slotType) !== shortSlotClass(slotFilter)) dimmed = true;
 
             const bay = drawBlueprintBay(
                 { x: bx, y: stripY, w: boxW, h: boxH, facingUp: true },

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
+use InvalidArgumentException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -11,19 +12,27 @@ class ParkingRoutePlanner
 {
     public function planForLength(string $originNodeId, float $lengthM): array
     {
-        [$vehicleType, $widthM] = self::classifyLength($lengthM);
+        $classification = self::classifyLength($lengthM);
+        if ($classification === null) {
+            throw new InvalidArgumentException('Panjang kendaraan berada di luar rentang kelas yang valid.');
+        }
+        [$vehicleType, $widthM] = $classification;
 
         return $this->plan($originNodeId, $vehicleType, $lengthM, $widthM);
     }
 
-    public static function classifyLength(float $lengthM): array
+    public static function classifyLength(float $lengthM): ?array
     {
         $settings = \App\Http\Controllers\OperatorSettingsController::currentSettings();
         $threshold = (float) $settings['vehicle_large_min_length_m'];
+        if ($lengthM < $settings['vehicle_min_length_m'] || $lengthM === $threshold || $lengthM > $settings['vehicle_max_length_m']) {
+            return null;
+        }
+
         $smallWidth = (float) $settings['vehicle_small_width_m'];
         $largeWidth = (float) $settings['vehicle_large_width_m'];
 
-        return $lengthM >= $threshold ? ['LARGE', $largeWidth] : ['SMALL', $smallWidth];
+        return $lengthM > $threshold ? ['LARGE', $largeWidth] : ['SMALL', $smallWidth];
     }
 
     /**

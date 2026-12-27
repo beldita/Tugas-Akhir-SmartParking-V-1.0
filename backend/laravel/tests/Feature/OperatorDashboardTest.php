@@ -191,8 +191,6 @@ class OperatorDashboardTest extends TestCase
                 'vehicle_large_width_m' => 3.2,
                 'slot_small_length_m' => 4.2,
                 'slot_small_width_m' => 2.2,
-                'slot_medium_length_m' => 4.9,
-                'slot_medium_width_m' => 2.7,
                 'slot_large_length_m' => 6.0,
                 'slot_large_width_m' => 3.4,
                 'apply_slot_dims' => 1,
@@ -204,7 +202,7 @@ class OperatorDashboardTest extends TestCase
 
         $this->assertSame(['SMALL', 2.1], \App\Services\ParkingRoutePlanner::classifyLength(8.0));
         $this->assertSame(['LARGE', 3.2], \App\Services\ParkingRoutePlanner::classifyLength(12.0));
-        $this->assertDatabaseHas('parking_slots', ['code' => 'L1-B01', 'length_m' => 4.9, 'width_m' => 2.7]);
+        $this->assertDatabaseHas('parking_slots', ['code' => 'L1-B01', 'length_m' => 4.2, 'width_m' => 2.2]);
         $this->assertDatabaseHas('parking_slots', ['code' => 'L2-A01', 'length_m' => 6.0, 'width_m' => 3.4]);
 
         // Dynamic custom slot type CRUD
@@ -224,6 +222,30 @@ class OperatorDashboardTest extends TestCase
             ->assertRedirect();
 
         $this->assertNotContains('EV', \App\Http\Controllers\OperatorSettingsController::slotTypeCodes());
+    }
+
+    public function test_reset_standards_converts_medium_slots_and_enforces_vehicle_boundaries(): void
+    {
+        $this->seed(SmartParkingTopologySeeder::class);
+        $user = User::factory()->create();
+        DB::table('parking_slots')->where('code', 'L1-B01')->update([
+            'slot_type' => 'MEDIUM', 'vehicle_types' => json_encode(['SMALL', 'MEDIUM']),
+        ]);
+
+        $this->actingAs($user)->post('/operator/settings/reset-defaults')->assertRedirect();
+
+        $this->assertSame(['SMALL', 'LARGE'], \App\Http\Controllers\OperatorSettingsController::slotTypeCodes());
+        $this->assertDatabaseHas('parking_slots', [
+            'code' => 'L1-B01', 'slot_type' => 'SMALL', 'length_m' => 10, 'width_m' => 5,
+        ]);
+        $this->assertDatabaseHas('parking_slots', [
+            'code' => 'L2-A01', 'slot_type' => 'LARGE', 'length_m' => 20, 'width_m' => 5,
+        ]);
+        $this->assertSame(['SMALL', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(9.99));
+        $this->assertNull(\App\Services\ParkingRoutePlanner::classifyLength(10));
+        $this->assertSame(['LARGE', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(10.01));
+        $this->assertSame(['LARGE', 5.0], \App\Services\ParkingRoutePlanner::classifyLength(20));
+        $this->assertNull(\App\Services\ParkingRoutePlanner::classifyLength(20.01));
     }
 
     public function test_maintenance_mode_blocks_public_users_but_allows_operators(): void

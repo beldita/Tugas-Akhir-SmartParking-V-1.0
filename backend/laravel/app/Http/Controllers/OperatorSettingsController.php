@@ -14,16 +14,14 @@ class OperatorSettingsController extends Controller
     {
         $defaults = [
             'vehicle_min_length_m' => 0.5,
-            'vehicle_large_min_length_m' => 5.0,
+            'vehicle_large_min_length_m' => 10.0,
             'vehicle_max_length_m' => 20.0,
-            'vehicle_small_width_m' => 2.0,
-            'vehicle_large_width_m' => 3.0,
-            'slot_small_length_m' => 4.5,
-            'slot_small_width_m' => 2.5,
-            'slot_medium_length_m' => 4.8,
-            'slot_medium_width_m' => 2.8,
-            'slot_large_length_m' => 5.5,
-            'slot_large_width_m' => 3.0,
+            'vehicle_small_width_m' => 5.0,
+            'vehicle_large_width_m' => 5.0,
+            'slot_small_length_m' => 10.0,
+            'slot_small_width_m' => 5.0,
+            'slot_large_length_m' => 20.0,
+            'slot_large_width_m' => 5.0,
             'session_minutes' => (int) config('parking.session_minutes', 15),
             'queue_retry_seconds' => 5,
             'manual_sensor_panel' => (bool) config('parking.manual_sensor_panel', false),
@@ -44,7 +42,6 @@ class OperatorSettingsController extends Controller
             'vehicle_min_length_m', 'vehicle_large_min_length_m', 'vehicle_max_length_m',
             'vehicle_small_width_m', 'vehicle_large_width_m',
             'slot_small_length_m', 'slot_small_width_m',
-            'slot_medium_length_m', 'slot_medium_width_m',
             'slot_large_length_m', 'slot_large_width_m',
         ] as $k) {
             if (isset($stored[$k]) && is_numeric($stored[$k])) {
@@ -72,9 +69,8 @@ class OperatorSettingsController extends Controller
     public static function defaultSlotTypes(): array
     {
         return [
-            ['code' => 'SMALL', 'label' => 'Kecil (S)', 'length_m' => 4.5, 'width_m' => 2.5],
-            ['code' => 'MEDIUM', 'label' => 'Sedang (M)', 'length_m' => 4.8, 'width_m' => 2.8],
-            ['code' => 'LARGE', 'label' => 'Besar (L)', 'length_m' => 5.5, 'width_m' => 3.0],
+            ['code' => 'SMALL', 'label' => 'Kecil (S)', 'length_m' => 10.0, 'width_m' => 5.0],
+            ['code' => 'LARGE', 'label' => 'Besar (L)', 'length_m' => 20.0, 'width_m' => 5.0],
         ];
     }
 
@@ -89,7 +85,7 @@ class OperatorSettingsController extends Controller
             return self::defaultSlotTypes();
         }
 
-        return array_values($decoded);
+        return array_values(array_filter($decoded, fn ($type) => strtoupper($type['code']) !== 'MEDIUM'));
     }
 
     public static function slotTypeCodes(): array
@@ -116,7 +112,7 @@ class OperatorSettingsController extends Controller
 
         $code = strtoupper(trim($data['code']));
         $types = self::slotTypes();
-        if (in_array($code, array_column($types, 'code'), true)) {
+        if ($code === 'MEDIUM' || in_array($code, array_column($types, 'code'), true)) {
             return back()->withErrors(['code' => "Jenis slot {$code} sudah ada."]);
         }
 
@@ -172,7 +168,6 @@ class OperatorSettingsController extends Controller
         // Keep built-in global dimension keys in sync.
         $syncMap = [
             'SMALL' => ['slot_small_length_m', 'slot_small_width_m'],
-            'MEDIUM' => ['slot_medium_length_m', 'slot_medium_width_m'],
             'LARGE' => ['slot_large_length_m', 'slot_large_width_m'],
         ];
         if (isset($syncMap[$code])) {
@@ -197,28 +192,64 @@ class OperatorSettingsController extends Controller
     {
         $defaults = [
             'vehicle_min_length_m' => '0.5',
-            'vehicle_large_min_length_m' => '5.0',
-            'vehicle_max_length_m' => '20.0',
-            'vehicle_small_width_m' => '2.0',
-            'vehicle_large_width_m' => '3.0',
-            'slot_small_length_m' => '4.5',
-            'slot_small_width_m' => '2.5',
-            'slot_medium_length_m' => '4.8',
-            'slot_medium_width_m' => '2.8',
-            'slot_large_length_m' => '5.5',
-            'slot_large_width_m' => '3.0',
+            'vehicle_large_min_length_m' => '10',
+            'vehicle_max_length_m' => '20',
+            'vehicle_small_width_m' => '5',
+            'vehicle_large_width_m' => '5',
             'session_minutes' => '15',
             'queue_retry_seconds' => '5',
         ];
+        $slotLengths = ['SMALL' => 10, 'LARGE' => 20];
+        $slotWidth = 5;
         $now = now();
-        foreach ($defaults as $key => $val) {
-            DB::table('system_settings')->updateOrInsert(
-                ['key' => $key],
-                ['value' => $val, 'updated_at' => $now, 'created_at' => $now],
-            );
-        }
 
-        return back()->with('status', 'Parameter inti berhasil direset ke nilai standar (SMALL 4.5×2.5m, MEDIUM 4.8×2.8m, LARGE 5.5×3.0m).');
+        $updatedSlots = DB::transaction(function () use ($defaults, $slotLengths, $slotWidth, $now) {
+            $slotTypes = self::slotTypes();
+            foreach (self::defaultSlotTypes() as $type) {
+                if (!in_array($type['code'], array_column($slotTypes, 'code'), true)) {
+                    $slotTypes[] = $type;
+                }
+            }
+            DB::table('parking_slots')->where('slot_type', 'MEDIUM')->update([
+                'slot_type' => 'SMALL',
+                'vehicle_types' => json_encode(['SMALL'], JSON_THROW_ON_ERROR),
+            ]);
+            DB::table('system_settings')->whereIn('key', ['slot_medium_length_m', 'slot_medium_width_m'])->delete();
+
+            foreach ($slotTypes as &$type) {
+                $code = strtoupper($type['code']);
+                if (isset($slotLengths[$code])) {
+                    $type['length_m'] = $slotLengths[$code];
+                    $type['width_m'] = $slotWidth;
+                }
+            }
+            unset($type);
+            $defaults['slot_types'] = json_encode($slotTypes, JSON_THROW_ON_ERROR);
+
+            $updatedSlots = 0;
+            foreach ($slotLengths as $code => $length) {
+                $key = strtolower($code);
+                $defaults["slot_{$key}_length_m"] = (string) $length;
+                $defaults["slot_{$key}_width_m"] = (string) $slotWidth;
+
+                $updatedSlots += DB::table('parking_slots')
+                    ->where('slot_type', $code)
+                    ->update(['length_m' => $length, 'width_m' => $slotWidth, 'updated_at' => $now]);
+            }
+
+            foreach ($defaults as $key => $value) {
+                DB::table('system_settings')->updateOrInsert(
+                    ['key' => $key],
+                    ['value' => $value, 'updated_at' => $now, 'created_at' => $now],
+                );
+            }
+
+            return $updatedSlots;
+        });
+
+        $this->clearTopologyCache();
+
+        return back()->with('status', "Parameter inti berhasil direset. Dimensi standar diterapkan ke {$updatedSlots} slot SMALL dan LARGE.");
     }
 
     private function clearTopologyCache(): void
@@ -263,8 +294,6 @@ class OperatorSettingsController extends Controller
             'vehicle_large_width_m' => ['required', 'numeric', 'min:0.5', 'max:10'],
             'slot_small_length_m' => ['nullable', 'numeric', 'min:0.5', 'max:30'],
             'slot_small_width_m' => ['nullable', 'numeric', 'min:0.5', 'max:15'],
-            'slot_medium_length_m' => ['nullable', 'numeric', 'min:0.5', 'max:30'],
-            'slot_medium_width_m' => ['nullable', 'numeric', 'min:0.5', 'max:15'],
             'slot_large_length_m' => ['nullable', 'numeric', 'min:0.5', 'max:30'],
             'slot_large_width_m' => ['nullable', 'numeric', 'min:0.5', 'max:15'],
             'slot_dims' => ['nullable', 'array'],
@@ -291,7 +320,6 @@ class OperatorSettingsController extends Controller
         $slotTypes = self::slotTypes();
         $legacyMap = [
             'SMALL' => ['slot_small_length_m', 'slot_small_width_m'],
-            'MEDIUM' => ['slot_medium_length_m', 'slot_medium_width_m'],
             'LARGE' => ['slot_large_length_m', 'slot_large_width_m'],
         ];
         if (!empty($slotDimsInput)) {

@@ -60,7 +60,7 @@
             <div class="rounded-xl border border-[#5664d2]/30 bg-white p-5 shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
                 <span class="inline-flex rounded-full bg-[#5664d2]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#5664d2]">Kelas LARGE</span>
                 <h2 class="mt-2 text-2xl font-extrabold text-[#343a40] tabular-nums">
-                    ≥ {{ $settings['vehicle_large_min_length_m'] }} – {{ $settings['vehicle_max_length_m'] }} m
+                    &gt; {{ $settings['vehicle_large_min_length_m'] }} – {{ $settings['vehicle_max_length_m'] }} m
                 </h2>
                 <p class="mt-1 text-xs text-[#74788d]">Asumsi lebar kendaraan: <strong class="text-[#343a40]">{{ $settings['vehicle_large_width_m'] }} m</strong></p>
             </div>
@@ -88,7 +88,7 @@
                         <input type="number" step="0.1" min="0.5" max="100" name="vehicle_large_min_length_m"
                                value="{{ old('vehicle_large_min_length_m', $settings['vehicle_large_min_length_m']) }}" required
                                class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-3 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
-                        <p class="mt-1 text-[10.5px] text-[#74788d]">Contoh: isi <code>10</code> jika SMALL = 0–10m &amp; LARGE ≥ 10m.</p>
+                        <p class="mt-1 text-[10.5px] text-[#74788d]">Panjang tepat pada batas ini berada di luar kedua kelas.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#505d69]">Panjang Maksimum Valid (m)</label>
@@ -127,10 +127,9 @@
                     @foreach ($slotTypes as $st)
                         @php
                             $stCode = strtoupper($st['code']);
-                            $isBuiltIn = in_array($stCode, ['SMALL', 'MEDIUM', 'LARGE'], true);
+                            $isBuiltIn = in_array($stCode, ['SMALL', 'LARGE'], true);
                             $badgeClass = match ($stCode) {
                                 'SMALL' => 'bg-slate-200 text-slate-700',
-                                'MEDIUM' => 'bg-[#1cbb8c]/15 text-[#0f7a5a]',
                                 'LARGE' => 'bg-[#5664d2]/15 text-[#5664d2]',
                                 default => 'bg-amber-100 text-amber-800',
                             };
@@ -216,7 +215,7 @@
 
             <div class="flex flex-wrap items-center justify-end gap-2.5">
                 <button type="submit" form="reset-defaults-form"
-                        onclick="return confirm('Reset semua parameter inti kendaraan, dimensi slot, dan sesi ke nilai standar?');"
+                        onclick="return confirm('Reset parameter kendaraan dan sesi, lalu terapkan dimensi standar ke semua slot SMALL dan LARGE? Slot MEDIUM lama akan dipindahkan ke SMALL.');"
                         class="rounded-lg border border-[#ced4da] bg-white px-4 py-2.5 text-xs font-bold text-[#505d69] hover:bg-slate-50">
                     Reset ke Standar
                 </button>
@@ -246,7 +245,7 @@
 
             <div class="space-y-3">
                 @foreach ($slotTypes as $st)
-                    @php $isBuiltIn = in_array($st['code'], ['SMALL', 'MEDIUM', 'LARGE'], true); @endphp
+                    @php $isBuiltIn = in_array($st['code'], ['SMALL', 'LARGE'], true); @endphp
                     <div class="rounded-xl border border-[#eff2f7] bg-[#f8f9fa] p-3.5">
                         <div class="flex flex-wrap items-center gap-2">
                             <form method="POST" action="{{ route('operator.settings.slot-types.update', $st['code']) }}" class="flex flex-1 flex-wrap items-center gap-2 min-w-0">

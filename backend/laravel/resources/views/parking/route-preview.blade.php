@@ -103,7 +103,7 @@
 
                         @php
                             $simSettings = \App\Http\Controllers\OperatorSettingsController::currentSettings();
-                            $largeMin = (float) ($simSettings['vehicle_large_min_length_m'] ?? 4.8);
+                            $largeMin = (float) ($simSettings['vehicle_large_min_length_m'] ?? 10.0);
                             $smallSample = round(max(1.5, $largeMin - 0.3), 1);
                             $largeSample = round($largeMin + 0.4, 1);
                         @endphp
@@ -120,7 +120,7 @@
                                 </button>
                             </div>
                             <div class="flex min-w-0 gap-1.5">
-                                <input id="sim-custom-length" type="number" step="0.1" min="0.5" max="20" value="{{ $largeMin }}"
+                                <input id="sim-custom-length" type="number" step="0.1" min="0.5" max="20" value="{{ $largeSample }}"
                                        class="w-16 shrink-0 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums sm:w-20">
                                 <button type="button" id="sim-btn-measure-custom" disabled
                                         class="min-w-0 flex-1 truncate rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40">
@@ -187,7 +187,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <p class="text-xs font-bold text-slate-900">Skenario Uji Lapangan Otomatis</p>
-                        <p class="text-[11px] text-slate-500">Pilih simulasi kejadian nyata dari Lantai 1 (mobil kecil &amp; besar), rintangan koridor, perpindahan ke Lantai 2, hingga jam sibuk.</p>
+                        <p class="text-[11px] text-slate-500">Pilih simulasi kejadian nyata dari Lantai 1 (mobil kecil &amp; besar), rintangan koridor, perpindahan ke Lantai 2, hingga jam sibuk. Lebar kendaraan uji mengikuti pengaturan operator, dengan standar 5 m untuk kedua kelas.</p>
                     </div>
                     <span id="sim-scenario-status" class="hidden rounded-full bg-[#5664d2]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#5664d2]">Menjalankan…</span>
                 </div>
@@ -211,8 +211,8 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-indigo-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-indigo-800">L1 · Slot Dekat</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Parkir SUV/MPV L1</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
-                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">Filter ke slot Besar terdekat L1 (5.5×3m)</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 11.2 m</span>
+                                    <span class="mt-1 block text-[10px] leading-snug text-slate-500">Filter ke slot Besar terdekat L1 (20×5m)</span>
                                 </span>
                             </button>
                             <button type="button" data-run-scenario="l1-small-far" class="group flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-left transition hover:border-teal-500 hover:bg-teal-50/50 hover:shadow-xs disabled:opacity-50">
@@ -229,7 +229,7 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-violet-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-violet-800">L1 · Slot Jauh</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Baris Atas L1</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 11.2 m</span>
                                     <span class="mt-1 block text-[10px] leading-snug text-slate-500">Baris depan penuh → diarahkan ke slot atas (A/C)</span>
                                 </span>
                             </button>
@@ -263,7 +263,7 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-cyan-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-cyan-800">L2 · Slot Jauh</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Naik Ramp ke Sudut Terjauh L2</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 11.2 m</span>
                                     <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">L1 &amp; L2 depan penuh → naik Ramp ke sudut jauh (I/K)</span>
                                 </span>
                             </button>
@@ -272,7 +272,7 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-rose-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-800">L2 · Reroute</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Rintangan L2 (N9 → N10)</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 11.2 m</span>
                                     <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">Lorong N9 macet → otomatis dialihkan lewat N10 ke slot</span>
                                 </span>
                             </button>
@@ -281,7 +281,7 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-rose-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-800">Darurat · Recovery</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Ramp Ditutup → Pulih</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 5.2 m</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 11.2 m</span>
                                     <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">Uji aman NO_ROUTE saat Ramp tutup lalu pulih otomatis</span>
                                 </span>
                             </button>
@@ -290,7 +290,7 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-[#5664d2]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5664d2]">Jam Sibuk · 3 Mobil</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Antre 3 Mobil Bergantian</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Kecil 4.3m · Besar 5.4m · Kecil 4.6m</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Kecil 4.3m · Besar 11.4m · Kecil 4.6m</span>
                                     <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">3 mobil mengisi slot berbeda berurutan tanpa bentrok</span>
                                 </span>
                             </button>
@@ -299,7 +299,7 @@
                                 <span class="min-w-0">
                                     <span class="inline-block rounded bg-slate-200/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-700">IoT · ESP32</span>
                                     <span class="mt-1 block text-xs font-bold text-slate-900">Payload Sensor Mentah</span>
-                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Besar · 4.8 m</span>
+                                    <span class="mt-0.5 inline-block rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 ring-1 ring-slate-200">Mobil Kecil · 4.8 m</span>
                                     <span class="mt-1 block text-[10.5px] leading-snug text-slate-500">Uji format boolean ESP32 (detected / occupied)</span>
                                 </span>
                             </button>
@@ -463,7 +463,7 @@
                 @endphp
                 <p class="text-xs text-slate-500">
                     Aturan klasifikasi aktif: &lt; {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">SMALL</span>,
-                    ≥ {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">LARGE</span>
+                    &gt; {{ $clsSettings['vehicle_large_min_length_m'] }} m = <span class="font-semibold text-slate-700">LARGE</span>
                     (ubah di <a href="{{ route('operator.settings') }}" class="font-semibold text-[#5664d2] hover:underline">Parameter Global</a>).
                 </p>
             </form>

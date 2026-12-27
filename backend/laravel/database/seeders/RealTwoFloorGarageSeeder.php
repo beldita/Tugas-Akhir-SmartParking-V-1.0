@@ -213,28 +213,28 @@ class RealTwoFloorGarageSeeder extends Seeder
                 }
             }
 
-            // 5. All 16 Slots with EXACT dimensions & initial occupancy status matching the table on the image
+            // 5. All 16 slots with standard dimensions and initial occupancy
             $slots = [
                 // [code, anchor, slot_type, length_m, width_m, status, vehicle_types]
                 // Lantai 1 (A-H)
-                ['A', 'N4', 'LARGE',  5.5, 3.0, 'AVAILABLE', ['LARGE', 'CAR']],
-                ['B', 'N5', 'MEDIUM', 4.8, 2.8, 'AVAILABLE', ['SMALL', 'MEDIUM']],
-                ['C', 'N5', 'LARGE',  5.5, 3.0, 'OCCUPIED',  ['LARGE', 'CAR']],
-                ['D', 'N5', 'MEDIUM', 4.8, 2.8, 'OCCUPIED',  ['SMALL', 'MEDIUM']],
-                ['E', 'N2', 'MEDIUM', 4.8, 2.8, 'AVAILABLE', ['SMALL', 'MEDIUM']],
-                ['F', 'N3', 'LARGE',  5.5, 3.0, 'OCCUPIED',  ['LARGE', 'CAR']],
-                ['G', 'N3', 'MEDIUM', 4.8, 2.8, 'AVAILABLE', ['SMALL', 'MEDIUM']],
-                ['H', 'N3', 'LARGE',  5.5, 3.0, 'AVAILABLE', ['LARGE', 'CAR']],
+                ['A', 'N4', 'LARGE',  20.0, 5.0, 'AVAILABLE', ['LARGE', 'CAR']],
+                ['B', 'N5', 'SMALL',  10.0, 5.0, 'AVAILABLE', ['SMALL']],
+                ['C', 'N5', 'LARGE',  20.0, 5.0, 'OCCUPIED',  ['LARGE', 'CAR']],
+                ['D', 'N5', 'SMALL',  10.0, 5.0, 'OCCUPIED',  ['SMALL']],
+                ['E', 'N2', 'SMALL',  10.0, 5.0, 'AVAILABLE', ['SMALL']],
+                ['F', 'N3', 'LARGE',  20.0, 5.0, 'OCCUPIED',  ['LARGE', 'CAR']],
+                ['G', 'N3', 'SMALL',  10.0, 5.0, 'AVAILABLE', ['SMALL']],
+                ['H', 'N3', 'LARGE',  20.0, 5.0, 'AVAILABLE', ['LARGE', 'CAR']],
 
                 // Lantai 2 (I-P)
-                ['I', 'N11', 'LARGE',  5.5, 3.0, 'AVAILABLE', ['LARGE', 'CAR']],
-                ['J', 'N11', 'MEDIUM', 4.8, 2.8, 'OCCUPIED',  ['SMALL', 'MEDIUM']],
-                ['K', 'N11', 'LARGE',  5.5, 3.0, 'AVAILABLE', ['LARGE', 'CAR']],
-                ['L', 'N12', 'MEDIUM', 4.8, 2.8, 'AVAILABLE', ['SMALL', 'MEDIUM']],
-                ['M', 'N9',  'MEDIUM', 4.8, 2.8, 'AVAILABLE', ['SMALL', 'MEDIUM']],
-                ['N', 'N9',  'LARGE',  5.5, 3.0, 'OCCUPIED',  ['LARGE', 'CAR']],
-                ['O', 'N9',  'MEDIUM', 4.8, 2.8, 'AVAILABLE', ['SMALL', 'MEDIUM']],
-                ['P', 'N10', 'LARGE',  5.5, 3.0, 'AVAILABLE', ['LARGE', 'CAR']],
+                ['I', 'N11', 'LARGE',  20.0, 5.0, 'AVAILABLE', ['LARGE', 'CAR']],
+                ['J', 'N11', 'SMALL',  10.0, 5.0, 'OCCUPIED',  ['SMALL']],
+                ['K', 'N11', 'LARGE',  20.0, 5.0, 'AVAILABLE', ['LARGE', 'CAR']],
+                ['L', 'N12', 'SMALL',  10.0, 5.0, 'AVAILABLE', ['SMALL']],
+                ['M', 'N9',  'SMALL',  10.0, 5.0, 'AVAILABLE', ['SMALL']],
+                ['N', 'N9',  'LARGE',  20.0, 5.0, 'OCCUPIED',  ['LARGE', 'CAR']],
+                ['O', 'N9',  'SMALL',  10.0, 5.0, 'AVAILABLE', ['SMALL']],
+                ['P', 'N10', 'LARGE',  20.0, 5.0, 'AVAILABLE', ['LARGE', 'CAR']],
             ];
 
             $slotIds = [];

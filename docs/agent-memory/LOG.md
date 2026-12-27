@@ -1,5 +1,10 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-27 · Reset standar kendaraan dan slot
+
+- Reset operator memperbarui klasifikasi kendaraan dan dimensi slot SMALL dan LARGE dalam satu transaksi, termasuk konversi slot MEDIUM lama ke SMALL. Batas 10 m eksklusif, maksimum 20 m inklusif, lebar 5 m. Cache geometri disegarkan setelah commit.
+- Verifikasi awal di PHP 8.4 terisolasi lulus 21 tes Laravel (189 asersi). Lima tes algoritma dan validasi Compose lulus. Keterangan dan payload skenario web serta simulator MQTT diselaraskan dengan rentang kelas baru. Deployment aktif belum diuji.
+
 ## 2026-12-27 · Perbaikan Titik Biru Masuk Slot, Garis Halangan, 6 Skenario Uji & UI Produksi
 
 - **Peta & pointer ([parking-map.js](../../backend/laravel/resources/js/parking-map.js))**:

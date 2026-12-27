@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RuntimeException;
 
 class ParkingRouteController extends Controller
@@ -57,6 +58,8 @@ class ParkingRouteController extends Controller
 
         try {
             $result = $planner->planForLength($origin, $length);
+        } catch (InvalidArgumentException $error) {
+            return view('parking.route-preview', ['length' => $length, 'message' => $error->getMessage()]);
         } catch (RuntimeException | RequestException $error) {
             report($error);
 

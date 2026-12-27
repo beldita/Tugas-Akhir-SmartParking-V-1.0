@@ -177,7 +177,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-[#505d69]">Tipe Kendaraan (koma)</label>
-                        <input type="text" id="insp-slot-vtypes" placeholder="SMALL, MEDIUM" class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs focus:border-[#5664d2] focus:outline-none">
+                        <input type="text" id="insp-slot-vtypes" placeholder="SMALL, LARGE" class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs focus:border-[#5664d2] focus:outline-none">
                     </div>
                     <button type="submit" class="w-full rounded-lg bg-[#1cbb8c] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#17a37a]">
                         Simpan Perubahan Slot
@@ -248,7 +248,7 @@
                                 </div>
                                 <div class="col-span-2 sm:col-span-1">
                                     <label class="block text-[11px] font-semibold text-[#505d69]">Tipe (koma)</label>
-                                    <input type="text" name="vehicle_types" value="{{ implode(', ', $types) }}" placeholder="SMALL, MEDIUM"
+                                    <input type="text" name="vehicle_types" value="{{ implode(', ', $types) }}" placeholder="SMALL, LARGE"
                                            class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2.5 py-2 text-xs focus:border-[#5664d2] focus:outline-none">
                                 </div>
                                 <div class="col-span-2 flex items-end gap-1.5 sm:col-span-1">
@@ -298,7 +298,7 @@
                             <label class="block text-[11px] font-semibold text-[#505d69]">Kelas</label>
                             <select name="slot_type" required class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-2 py-2 text-xs focus:border-[#5664d2] focus:outline-none">
                                 @foreach ($slotTypes as $st)
-                                    <option value="{{ $st['code'] }}" @selected($st['code'] === 'MEDIUM')>{{ $st['code'] }} ({{ $st['label'] }})</option>
+                                    <option value="{{ $st['code'] }}" @selected($st['code'] === 'SMALL')>{{ $st['code'] }} ({{ $st['label'] }})</option>
                                 @endforeach
                             </select>
                         </div>

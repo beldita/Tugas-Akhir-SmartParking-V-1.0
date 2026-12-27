@@ -81,6 +81,7 @@ class SensorTelemetry
         $status = $data['status'];
         if ($sensor->type === 'GATE_LENGTH') {
             abort_unless($sensor->node_id && $status === 'MEASURED' && isset($data['length_m']), 422, 'Gate length requires MEASURED and length_m.');
+            abort_if(ParkingRoutePlanner::classifyLength((float) $data['length_m']) === null, 422, 'Panjang kendaraan berada di luar rentang kelas yang valid.');
 
             return [];
         }
