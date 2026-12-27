@@ -453,6 +453,30 @@ function drawIslandWalls(isl) {
 }
 
 /**
+ * Compute hazard overlay path for a blocked edge without painting over
+ * shared central spines (e.g. N8-N9 only marks the left branch, leaving
+ * the central spine clean for the N8-N10 reroute).
+ */
+function blockedCorridorPath(edgeCode, bp, edgesByCode) {
+    const edge = edgesByCode?.get(edgeCode);
+    const a = edge?.from_node_code ?? edgeCode.split('-')[0];
+    const b = edge?.to_node_code ?? edgeCode.split('-').slice(1).join('-');
+    const p1 = bp.nodes[a];
+    const p2 = bp.nodes[b];
+    if (p1 && p2) {
+        if (Math.abs(p1.x - p2.x) < 10 || Math.abs(p1.y - p2.y) < 10) {
+            return `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+        }
+        // Spine-to-branch L-turn (e.g. N1-N2, N1-N3, N8-N9, N8-N10):
+        // mark only the branch segment after the junction so the opposite branch stays visually clear.
+        const branchNode = Math.abs(p1.x - bp.mainAisleX) < 10 ? p2 : p1;
+        const startX = branchNode.x < bp.mainAisleX ? bp.mainAisleX - 18 : bp.mainAisleX + 18;
+        return `M ${startX} ${branchNode.y} L ${branchNode.x} ${branchNode.y}`;
+    }
+    return routeCorridorPath(edgeCode, bp, edgesByCode);
+}
+
+/**
  * Compute clean orthogonal corridor polyline for any active route edge on L1 or L2.
  * Uses the real topology edge's from_node_code / to_node_code so multi-hyphen codes
  * like N1-L1-RAMP-UP and L2-RAMP-UP-N8 draw accurately.
@@ -560,7 +584,7 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
     const edgesByCode = new Map((topology.edges || []).map((e) => [e.code, e]));
     const overlayLayer = svgEl('g');
     blockedSet.forEach((code) => {
-        const d = routeCorridorPath(code, bp, edgesByCode);
+        const d = blockedCorridorPath(code, bp, edgesByCode);
         if (!d) return;
         overlayLayer.appendChild(svgEl('path', {
             d, fill: 'none', stroke: 'url(#sp-hazard)', 'stroke-width': 12, 'stroke-linecap': 'round',
@@ -725,13 +749,13 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
 
     svg.appendChild(slotLayer);
 
-    // 7c. Draw the final glowing blue route spur ABOVE slotLayer so it reaches right to the slot's cyan target dot!
+    // 7c. Draw the final glowing blue route spur ABOVE slotLayer so it reaches right into the slot center!
     const currentCodeForSpur = options.currentNodeCode || null;
     const hasActiveRouteOnFloor = routeEdges.length > 0
         || (destAnchor && currentCodeForSpur === destAnchor)
         || (destCode && currentCodeForSpur === destCode);
     if (destGeom && hasActiveRouteOnFloor) {
-        const targetY = destBox.facingUp ? destBox.y + 9 : destBox.y + destBox.h - 9;
+        const targetY = destGeom.scy;
         const spurD = `M ${destGeom.scx} ${destGeom.aisleY} L ${destGeom.scx} ${targetY}`;
         const spurLayer = svgEl('g', { 'pointer-events': 'none' });
         spurLayer.appendChild(svgEl('path', {
@@ -864,20 +888,20 @@ function renderBlueprintFloor(svg, topology, floorCode, options = {}) {
     fTxt.textContent = `${floorObj?.name || floorCode} · ${freeCount}/${totalCount} Kosong`;
     svg.appendChild(fTxt);
 
-    // 12. Live Animated Driver Marker (snaps right in front of the assigned slot bay upon arrival!)
+    // 12. Live Animated Driver Marker (enters right inside the assigned parking slot bay upon arrival!)
     const currentCode = options.currentNodeCode;
     let targetPos = null;
     if (currentCode && bp.slots[currentCode]) {
         const sBox = bp.slots[currentCode];
         targetPos = {
             x: sBox.x + sBox.w / 2,
-            y: sBox.facingUp ? bp.lowerAisleY : bp.midAisleY,
+            y: sBox.y + sBox.h / 2,
         };
     } else if (currentCode && destBox && destAnchor && currentCode === destAnchor) {
-        // Vehicle has arrived at the destination slot's anchor node -> place marker right in front of the slot!
+        // Vehicle has arrived at the destination slot's anchor node -> place marker right inside the parking slot!
         targetPos = {
             x: destBox.x + destBox.w / 2,
-            y: destBox.facingUp ? bp.lowerAisleY : bp.midAisleY,
+            y: destBox.y + destBox.h / 2,
         };
     } else if (currentCode && bp.nodes[currentCode]) {
         targetPos = bp.nodes[currentCode];

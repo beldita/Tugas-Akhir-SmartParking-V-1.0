@@ -43,9 +43,21 @@
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
             @yield('content')
         </main>
+
+        <footer class="mt-auto border-t border-slate-200/70 bg-white/80">
+            <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-[#74788d] sm:px-6 lg:px-8">
+                <div class="flex items-center gap-2">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#1cbb8c]"></span>
+                    <span class="font-semibold text-[#343a40]">Smart Parking</span>
+                    <span class="text-slate-300">·</span>
+                    <span>Panduan Parkir Indoor Real-Time</span>
+                </div>
+                <span>Tanpa aplikasi · Akses anonim &amp; aman</span>
+            </div>
+        </footer>
     </div>
 </body>
 </html>

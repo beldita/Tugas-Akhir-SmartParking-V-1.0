@@ -192,30 +192,48 @@
                     <span id="sim-scenario-status" class="hidden rounded-full bg-[#5664d2]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#5664d2]">Menjalankan…</span>
                 </div>
                 <div id="sim-scenario-feedback" class="hidden mt-2.5 rounded-xl px-3 py-2 text-[11px] font-semibold"></div>
-                <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    <button type="button" data-run-scenario="far-slot" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
-                        <span class="block text-xs font-bold text-slate-900">1. Slot Jauh (Lantai 2)</span>
-                        <span class="block text-[10.5px] text-slate-500">L1 penuh → mobil 5.2m via Ramp</span>
+                <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    <button type="button" data-run-scenario="far-slot" class="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04] hover:shadow-xs disabled:opacity-50">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">1</span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Slot Jauh (Lantai 2)</span>
+                            <span class="mt-0.5 block text-[10.5px] text-slate-500">L1 penuh → mobil 5.2m naik Ramp masuk slot</span>
+                        </span>
                     </button>
-                    <button type="button" data-run-scenario="l2-obstacle" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
-                        <span class="block text-xs font-bold text-slate-900">2. Rintangan Lantai 2</span>
-                        <span class="block text-[10.5px] text-slate-500">Macet N9 &amp; N10 → uji reroute</span>
+                    <button type="button" data-run-scenario="l2-obstacle" class="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04] hover:shadow-xs disabled:opacity-50">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">2</span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Rintangan Lantai 2</span>
+                            <span class="mt-0.5 block text-[10.5px] text-slate-500">Macet N9 → reroute N10 sampai masuk slot</span>
+                        </span>
                     </button>
-                    <button type="button" data-run-scenario="ramp-blocked" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
-                        <span class="block text-xs font-bold text-slate-900">3. Ramp Ditutup</span>
-                        <span class="block text-[10.5px] text-slate-500">Uji aman NO_ROUTE &amp; recovery</span>
+                    <button type="button" data-run-scenario="ramp-blocked" class="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04] hover:shadow-xs disabled:opacity-50">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">3</span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Ramp Ditutup</span>
+                            <span class="mt-0.5 block text-[10.5px] text-slate-500">Uji aman NO_ROUTE lalu recovery ke slot</span>
+                        </span>
                     </button>
-                    <button type="button" data-run-scenario="rush-hour" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
-                        <span class="block text-xs font-bold text-slate-900">4. Jam Sibuk (3 Mobil)</span>
-                        <span class="block text-[10.5px] text-slate-500">Masuk bergantian &amp; isi berurutan</span>
+                    <button type="button" data-run-scenario="rush-hour" class="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04] hover:shadow-xs disabled:opacity-50">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">4</span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Jam Sibuk (3 Mobil)</span>
+                            <span class="mt-0.5 block text-[10.5px] text-slate-500">Masuk bergantian &amp; isi slot berurutan</span>
+                        </span>
                     </button>
-                    <button type="button" data-run-scenario="bool-esp32" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
-                        <span class="block text-xs font-bold text-slate-900">5. Payload Boolean ESP32</span>
-                        <span class="block text-[10.5px] text-slate-500">detected / occupied true/false</span>
+                    <button type="button" data-run-scenario="bool-esp32" class="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04] hover:shadow-xs disabled:opacity-50">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">5</span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Payload Boolean ESP32</span>
+                            <span class="mt-0.5 block text-[10.5px] text-slate-500">detected / occupied true/false ke slot</span>
+                        </span>
                     </button>
-                    <button type="button" data-run-scenario="congestion-recover" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04]">
-                        <span class="block text-xs font-bold text-slate-900">6. Macet N2 → N3</span>
-                        <span class="block text-[10.5px] text-slate-500">Auto-reroute lalu kembali lancar</span>
+                    <button type="button" data-run-scenario="congestion-recover" class="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-left transition hover:border-[#5664d2] hover:bg-[#5664d2]/[0.04] hover:shadow-xs disabled:opacity-50">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#5664d2]/10 text-[11px] font-extrabold text-[#5664d2] group-hover:bg-[#5664d2] group-hover:text-white">6</span>
+                        <span class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Macet N2 → N3</span>
+                            <span class="mt-0.5 block text-[10.5px] text-slate-500">Auto-reroute ke slot lalu N2 lancar lagi</span>
+                        </span>
                     </button>
                 </div>
             </div>
@@ -519,6 +537,7 @@
                     const body = await res.json().catch(() => ({}));
                     if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`);
                     appendLog(`OK -> ${payload.sensor_code} [${payload.status}]${payload.length_m ? ` (${payload.length_m}m)` : ''} diterima.`);
+                    window.dispatchEvent(new CustomEvent('smart-parking:sim-updated'));
                 } catch (err) {
                     appendLog(`ERROR -> ${err.message}`, true);
                 } finally {

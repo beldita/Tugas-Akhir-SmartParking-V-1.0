@@ -1,5 +1,20 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-27 · Perbaikan Titik Biru Masuk Slot, Garis Halangan, 6 Skenario Uji & UI Produksi
+
+- **Peta & pointer ([parking-map.js](../../backend/laravel/resources/js/parking-map.js))**:
+  - Memperbaiki posisi titik biru kendaraan (`driver-marker-group`) dan garis rute akhir agar saat tiba di node jangkar atau slot tujuan, titik biru dan garis rute masuk tepat ke **tengah kotak slot parkir** (bukan berhenti di lorong / simpang `N`).
+  - Menambahkan `blockedCorridorPath()` agar garis halangan merah-putih pada cabang koridor (`N1-N2`, `N1-N3`, `N8-N9`, `N8-N10`) hanya menandai ruas cabang yang terblokir tanpa menutupi koridor tengah yang sedang dilewati rute biru alternatif.
+- **6 Skenario Uji Otomatis ([system-simulator.js](../../backend/laravel/resources/js/system-simulator.js))**:
+  - Menambahkan helper `driveToSlot()` agar seluruh skenario (`far-slot`, `l2-obstacle`, `ramp-blocked`, `rush-hour`, `bool-esp32`, `congestion-recover`) melaju penuh mengikuti rute/reroute sampai titik biru masuk ke slot parkir tujuan.
+  - Memperbaiki bug `stepForward()` agar tidak pernah mengirim `PASSING` ke sensor gerbang (`US-ENTRY` / `GATE_LENGTH`) dan menggunakan slot hasil alokasi aktual pada skenario `rush-hour`.
+  - Menyinkronkan form kirim sensor manual di `/preview` dengan peta & HUD simulator melalui event `smart-parking:sim-updated`.
+- **UI Web Produksi ([layouts/app.blade.php](../../backend/laravel/resources/views/layouts/app.blade.php), [navigate.blade.php](../../backend/laravel/resources/views/parking/navigate.blade.php), [driver-navigation.js](../../backend/laravel/resources/js/driver-navigation.js), [route-preview.blade.php](../../backend/laravel/resources/views/parking/route-preview.blade.php))**:
+  - Menambahkan footer rapi pada halaman publik, gradasi hero yang lebih bersih, label kendaraan ramah pengguna (`Mobil Besar` / `Mobil Kecil`) dengan placeholder `Menunggu deteksi`, serta kartu skenario bernomor pada halaman `/preview`.
+- **Operasional Server ([smart-parking.sh](../../smart-parking.sh))**:
+  - `restart laravel` kini otomatis me-restart `nginx` bila `nginx` tidak disertakan, mencegah Nginx menyimpan IP container `laravel` lama (hang/504) di Podman/Docker.
+- **Verifikasi**: `npm run build` (Vite v7.3.8, 66 modul) lulus dalam 2,83 dtk; `PYTHONPATH=algorithm python3 -m unittest discover -s algorithm/tests -v` lulus 5/5 tes; `bash -n smart-parking.sh` lulus. Tes PHPUnit lokal tidak dijalankan di host ini karena PHP lokal v8.3.6 (Composer memerlukan PHP >= 8.4.1 di dalam container).
+
 ## 2026-12-26 · Skrip Setup Linux (Docker & Podman) + Dukungan Reverse Proxy / Pangolin
 
 - Menambahkan [setup-smart-parking.sh](../../setup-smart-parking.sh) dan [smart-parking.sh](../../smart-parking.sh) sebagai versi Linux dari skrip `.bat` dengan auto-deteksi Docker & Podman (rootless/rootful, SELinux Enforcing, `podman compose`/`podman-compose`, fallback tunggu layanan tanpa `--wait`, izin `644` pada `backend/laravel/.env`, izin tulis `storage`/`bootstrap/cache` untuk worker `php-fpm`, serta pelestarian `APP_URL` kustom saat re-run).

@@ -203,6 +203,7 @@ export function initDriverNavigation(root) {
         copySlotLabel: document.getElementById('copy-slot-label'),
         currentNodeLabel: document.getElementById('current-node-label'),
         vehicleMeta: document.getElementById('vehicle-meta'),
+        vehiclePlaceholder: document.getElementById('vehicle-placeholder'),
         vehicleLabel: document.getElementById('vehicle-label'),
         liveDot: document.getElementById('live-dot'),
         lastSyncLabel: document.getElementById('last-sync-label'),
@@ -703,10 +704,14 @@ export function initDriverNavigation(root) {
         els.currentNodeLabel.textContent = currentNode ? friendlyNodeLabel(currentNode) : (sessionData.current_node_code || '—');
 
         if (sessionData.length_m) {
-            els.vehicleLabel.textContent = `${sessionData.vehicle_type || ''} · ${sessionData.length_m} m`;
+            const vType = String(sessionData.vehicle_type || '').toUpperCase();
+            const friendlyType = vType === 'LARGE' ? 'Mobil Besar' : (vType === 'SMALL' ? 'Mobil Kecil' : (vType || 'Kendaraan'));
+            els.vehicleLabel.textContent = `${friendlyType} · ${sessionData.length_m} m`;
             els.vehicleMeta.classList.remove('hidden');
+            els.vehiclePlaceholder?.classList.add('hidden');
         } else {
             els.vehicleMeta.classList.add('hidden');
+            els.vehiclePlaceholder?.classList.remove('hidden');
         }
 
         // Ramp transition banner (driver-friendly wording without internal edge codes)

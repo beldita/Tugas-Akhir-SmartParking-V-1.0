@@ -276,21 +276,33 @@ export function initSystemSimulator() {
 
     async function stepForward() {
         const steps = sessionData?.revision?.steps || [];
+        if (steps.length === 0) {
+            stopAutoDrive();
+            return false;
+        }
         const currIdx = steps.findIndex((s) => s.code === sessionData?.current_node_code);
-        const nextStep = currIdx !== -1 ? steps[currIdx + 1] : steps[0];
+        const nextStep = currIdx !== -1
+            ? steps[currIdx + 1]
+            : (steps.find((s) => s.type !== 'ENTRY') || steps[0]);
         if (!nextStep) {
             stopAutoDrive();
-            log('Kendaraan sudah tiba di tujuan!', 'ok');
+            log('Kendaraan sudah tiba di slot tujuan!', 'ok');
             return false;
         }
 
-        // If the next node has a ceiling ultrasonic sensor (US-N1..US-N14), fire it!
+        // Only fire ceiling ultrasonic sensors (INTERSECTION_OBSTACLE), never GATE_LENGTH (US-ENTRY)
         const candidateSensor = `US-${nextStep.code}`;
-        const hasCeiling = document.querySelector(`#sim-sensor option[value="${candidateSensor}"]`);
-        if (hasCeiling) {
+        const opt = document.querySelector(`#sim-sensor option[value="${candidateSensor}"]`);
+        const isCeilingSensor = Boolean(
+            opt
+            && candidateSensor !== 'US-ENTRY'
+            && candidateSensor !== 'US-L1-ENTRY'
+            && opt.textContent?.includes('INTERSECTION_OBSTACLE'),
+        );
+        if (isCeilingSensor) {
             await sendSensor(candidateSensor, 'PASSING');
         } else {
-            // Fallback to direct position confirmation (e.g. final slot bay)
+            // Fallback to direct position confirmation (e.g. ramp or final slot bay)
             const res = await fetch(`/api/parking/sessions/${session.id}/position`, {
                 method: 'POST',
                 headers: {
@@ -307,7 +319,8 @@ export function initSystemSimulator() {
             updateHud();
             renderMap();
         }
-        return currIdx + 1 < steps.length - 1;
+        const newIdx = steps.findIndex((s) => s.code === sessionData?.current_node_code);
+        return newIdx !== -1 && newIdx < steps.length - 1;
     }
 
     btnOpen?.addEventListener('click', async () => {
@@ -514,6 +527,14 @@ export function initSystemSimulator() {
         updateHud();
     };
 
+    const driveToSlot = async (delayMs = 550) => {
+        for (let guard = 0; guard < 12; guard += 1) {
+            const hasMore = await stepForward();
+            if (!hasMore) break;
+            await sleep(delayMs);
+        }
+    };
+
     const runScenario = async (name) => {
         stopAutoDrive();
         scenarioBtns.forEach((b) => { b.disabled = true; });
@@ -536,96 +557,100 @@ export function initSystemSimulator() {
                 await openSessionNow();
                 showScenarioStatus('[2/5] Mengukur mobil 5.2m di US-ENTRY…');
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);
-                await sleep(700);
+                await sleep(650);
                 showScenarioStatus('[3/5] Tracking mobil melewati N1…');
                 await sendSensor('US-N1', 'PASSING');
-                await sleep(700);
+                await sleep(650);
                 showScenarioStatus('[4/5] Tracking mobil naik Ramp L1→L2…');
                 await sendSensor('US-RAMP-L1-L2', 'PASSING');
-                await sleep(700);
-                showScenarioStatus('[5/5] Mobil tiba di Lantai 2 & melaju ke depan slot tujuan!');
-                await sendSensor('US-N8', 'PASSING');
-                await sleep(600);
-                for (let guard = 0; guard < 6; guard += 1) {
-                    const hasMore = await stepForward();
-                    if (!hasMore) break;
-                    await sleep(500);
-                }
+                await sleep(650);
+                showScenarioStatus('[5/5] Mobil tiba di Lantai 2 & melaju masuk ke slot tujuan…');
+                await driveToSlot(550);
             } else if (name === 'l2-obstacle') {
-                showScenarioStatus('[1/4] Mengarahkan mobil ke Lantai 2…');
+                showScenarioStatus('[1/5] Memenuhi Lantai 1 & mengarahkan mobil ke Lantai 2…');
                 await applySlotPreset('fill-l1');
                 await sendSensor('LDR-I', 'AVAILABLE');
-                await sendSensor('LDR-L', 'AVAILABLE');
+                await sendSensor('LDR-P', 'AVAILABLE');
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);
-                await sleep(700);
-                showScenarioStatus('[2/4] Mobil tiba di Lantai 2 (N8)…');
+                await sleep(650);
+                showScenarioStatus('[2/5] Mobil naik Ramp menuju Lantai 2 (N8)…');
                 await sendSensor('US-N8', 'PASSING');
-                await sleep(700);
-                showScenarioStatus('[3/4] Memblokir lorong N9 → rute otomatis dialihkan lewat N10!');
+                await sleep(650);
+                showScenarioStatus('[3/5] Memblokir lorong N9 → rute otomatis dialihkan lewat N10!');
                 await sendSensor('US-N9', 'BLOCKED');
-                await sleep(900);
-                showScenarioStatus('[4/4] Selesai — rute alternatif lewat N10 tetap ditampilkan di denah!');
+                await sleep(800);
+                showScenarioStatus('[4/5] Mobil melaju lewat jalur alternatif menuju slot parkir…');
+                await driveToSlot(650);
+                showScenarioStatus(`[5/5] Tiba di Slot ${sessionData?.revision?.slot_code || 'tujuan'} lewat jalur alternatif!`);
             } else if (name === 'ramp-blocked') {
-                showScenarioStatus('[1/3] Memenuhi L1 & memblokir Ramp L1→L2…');
+                showScenarioStatus('[1/4] Memenuhi L1 & memblokir Ramp L1→L2…');
                 await applySlotPreset('fill-l1');
                 await sendSensor('US-RAMP-L1-L2', 'BLOCKED');
                 await openSessionNow();
-                showScenarioStatus('[2/3] Uji mobil masuk saat Ramp tertutup (NO_ROUTE)…');
+                showScenarioStatus('[2/4] Uji mobil masuk saat Ramp tertutup (NO_ROUTE)…');
                 await sendSensor('US-ENTRY', 'MEASURED', 5.2);
-                await sleep(1000);
-                showScenarioStatus('[3/3] Membuka Ramp kembali (auto-recovery)…');
+                await sleep(950);
+                showScenarioStatus('[3/4] Membuka Ramp kembali (auto-recovery)…');
                 await sendSensor('US-RAMP-L1-L2', 'CLEAR');
+                await sleep(750);
+                showScenarioStatus('[4/4] Rute pulih! Mobil melaju ke Lantai 2 masuk slot tujuan…');
+                await driveToSlot(550);
             } else if (name === 'rush-hour') {
                 showScenarioStatus('[1/4] Reset default & buka koridor…');
                 await applySlotPreset('default');
-                showScenarioStatus('[2/4] Mobil #1 (4.3m) masuk → Slot E terisi');
+                showScenarioStatus('[2/4] Mobil #1 (4.3m) masuk & menempati slot pertama…');
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 4.3);
-                await sleep(600);
-                await sendSensor('LDR-E', 'OCCUPIED');
+                await sleep(550);
+                const firstSlot = sessionData?.revision?.slot_code || 'E';
+                await sendSensor(`LDR-${firstSlot}`, 'OCCUPIED');
                 await closeCurrentSession();
-                showScenarioStatus('[3/4] Mobil #2 (5.4m) masuk → Slot H terisi');
+                showScenarioStatus('[3/4] Mobil #2 (5.4m) masuk & menempati slot kedua…');
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 5.4);
-                await sleep(600);
-                await sendSensor('LDR-H', 'OCCUPIED');
+                await sleep(550);
+                const secondSlot = sessionData?.revision?.slot_code || 'H';
+                await sendSensor(`LDR-${secondSlot}`, 'OCCUPIED');
                 await closeCurrentSession();
-                showScenarioStatus('[4/4] Mobil #3 (4.6m) masuk → rute terbaru aktif!');
+                showScenarioStatus('[4/4] Mobil #3 (4.6m) masuk & melaju sampai slot tujuan…');
                 await openSessionNow();
                 await sendSensor('US-ENTRY', 'MEASURED', 4.6);
+                await sleep(550);
+                await driveToSlot(500);
             } else if (name === 'bool-esp32') {
                 showScenarioStatus('[1/5] Reset slot default untuk uji payload boolean ESP32…');
                 await applySlotPreset('default');
                 await openSessionNow();
                 await sendRawTelemetry({ sensor_code: 'US-ENTRY', length_m: 4.8 }, 'ESP32 Gate: length_m=4.8 (otomatis MEASURED)');
-                await sleep(600);
+                await sleep(550);
                 await sendRawTelemetry({ sensor_code: 'US-N2', detected: true }, 'ESP32 Ceiling: detected=true (PASSING)');
-                await sleep(600);
+                await sleep(550);
                 await sendRawTelemetry({ sensor_code: 'US-N2', detected: false }, 'ESP32 Ceiling: detected=false (CLEAR)');
-                await sleep(600);
+                await sleep(550);
                 await sendRawTelemetry({ sensor_code: 'LDR-A', occupied: true }, 'ESP32 LDR: occupied=true (OCCUPIED)');
-                await sleep(600);
+                await sleep(550);
                 await sendRawTelemetry({ sensor_code: 'LDR-A', occupied: false }, 'ESP32 LDR: occupied=false (AVAILABLE)');
+                await sleep(550);
+                await driveToSlot(500);
             } else if (name === 'congestion-recover') {
                 showScenarioStatus('[1/5] Reset slot default & membuka semua koridor…');
                 await applySlotPreset('default');
                 await openSessionNow();
                 showScenarioStatus('[2/5] Mengukur mobil 4.5m…');
                 await sendSensor('US-ENTRY', 'MEASURED', 4.5);
-                await sleep(700);
-                showScenarioStatus('[3/5] Tracking melewati N1…');
+                await sleep(650);
+                showScenarioStatus('[3/5] Tracking melewati N1 lalu memblokir N2 → auto-reroute lewat N3!');
                 await sendSensor('US-N1', 'PASSING');
-                await sleep(700);
-                showScenarioStatus('[4/5] Macetkan N2 → auto-reroute lewat N3!');
+                await sleep(600);
                 await sendSensor('US-N2', 'BLOCKED');
-                await sleep(800);
-                await sendSensor('US-N3', 'PASSING');
-                await sleep(800);
-                showScenarioStatus('[5/5] Membuka kembali N2.');
+                await sleep(750);
+                showScenarioStatus('[4/5] Melaju lewat jalur alternatif sampai masuk slot tujuan…');
+                await driveToSlot(550);
+                showScenarioStatus('[5/5] Membuka kembali N2 (jalur kembali normal).');
                 await sendSensor('US-N2', 'CLEAR');
             }
-            showScenarioStatus(`✅ Skenario "${name}" selesai! Lihat perubahan di denah & log.`);
+            showScenarioStatus(`✅ Skenario "${name}" selesai! Kendaraan tiba di Slot ${sessionData?.revision?.slot_code || 'tujuan'}.`);
             log(`=== Skenario '${name}' selesai! ===`, 'ok');
         } catch (err) {
             showScenarioStatus(`❌ Skenario "${name}" gagal: ${err.message}`, true);
@@ -838,6 +863,11 @@ export function initSystemSimulator() {
             }
             btnRunMultiSync.disabled = false;
         }
+    });
+
+    window.addEventListener('smart-parking:sim-updated', async () => {
+        await refreshTopology();
+        await refreshSession();
     });
 
     updateHud();

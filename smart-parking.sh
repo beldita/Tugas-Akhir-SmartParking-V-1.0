@@ -208,6 +208,10 @@ case "$CMD" in
     restart)
         detect_container_runtime
         compose_exec restart "$@"
+        # If laravel was restarted without nginx, also restart nginx so it re-resolves laravel's container IP
+        if [[ $# -gt 0 ]] && [[ " $* " == *" laravel "* ]] && [[ " $* " != *" nginx "* ]]; then
+            compose_exec restart nginx
+        fi
         ;;
     status)
         detect_container_runtime

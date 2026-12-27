@@ -117,7 +117,7 @@
             </div>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch lg:gap-6">
                 {{-- Live Availability Hero --}}
-                <div class="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-[#252b3b] p-5 text-white shadow-lg sm:p-7 lg:col-span-7">
+                <div class="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#1e2436] via-[#252b3b] to-[#1a2234] p-5 text-white shadow-xl shadow-[#1e2436]/15 ring-1 ring-white/10 sm:p-7 lg:col-span-7">
                     <div class="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full bg-[#5664d2]/35 blur-3xl"></div>
                     <div class="pointer-events-none absolute -bottom-14 -left-14 h-44 w-44 rounded-full bg-[#1cbb8c]/25 blur-3xl"></div>
 
@@ -438,6 +438,7 @@
                             <div class="px-2.5">
                                 <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#8590a5]">Kendaraan</span>
                                 <span id="vehicle-meta" class="hidden"><strong id="vehicle-label" class="mt-0.5 block truncate text-sm font-extrabold text-[#1e2433]">—</strong></span>
+                                <span id="vehicle-placeholder" class="mt-0.5 block text-xs font-medium text-[#8590a5]">Menunggu deteksi</span>
                             </div>
                         </div>
                         <div class="border-t border-slate-100 bg-slate-50/50 px-3 py-2.5">
