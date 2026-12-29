@@ -204,9 +204,12 @@ class SystemCheckController extends Controller
     public function resetGate(Request $request): JsonResponse
     {
         $gateCode = trim((string) $request->input('gate_code', ''));
-        $query = DB::table('route_sessions')
-            ->whereNull('vehicle_length_m')
-            ->whereNull('ended_at');
+        $includeActive = $request->boolean('include_active', false);
+        $query = DB::table('route_sessions')->whereNull('ended_at');
+
+        if (!$includeActive) {
+            $query->whereNull('vehicle_length_m');
+        }
 
         if ($gateCode !== '') {
             $gateId = DB::table('parking_nodes')

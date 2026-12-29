@@ -115,6 +115,19 @@ export function initSystemSimulator() {
         const nodesByCode = new Map((topology?.nodes || []).map((n) => [n.code, n]));
         const slots = topology?.slots || [];
         log(`Menerapkan preset slot: ${mode}…`, 'info');
+        if (mode === 'all-free') {
+            stopAutoDrive();
+            await fetch('/api/system/simulate/reset-gate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ include_active: true }),
+            }).catch(() => {});
+            session = null;
+            sessionData = null;
+            previousDriverFloor = null;
+            previousDriverPos = null;
+            updateHud();
+        }
         const requests = [];
         for (const slot of slots) {
             const own = nodesByCode.get(slot.code);
