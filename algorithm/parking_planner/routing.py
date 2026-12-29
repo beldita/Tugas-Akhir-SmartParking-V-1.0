@@ -54,17 +54,29 @@ def shortest_path(origin, target, graph):
     return None, [], []
 
 
-def astar(origin: str, target: str, nodes: dict[str, Node], edges: Iterable[Edge], blocked_edge_ids: set[str]) -> tuple[float | None, list[str]]:
+def astar(
+    origin: str,
+    target: str,
+    nodes: dict[str, Node],
+    edges: Iterable[Edge],
+    blocked_edge_ids: set[str],
+    heuristic_mode: str = "auto",
+) -> tuple[float | None, list[str]]:
     if origin not in nodes or target not in nodes:
         return None, []
     graph = _graph(edges, blocked_edge_ids)
-    # Drawing coordinates may exaggerate a segment. In that case a zero
+    # Drawing coordinates may exaggerate a segment. In "auto" mode a zero
     # heuristic keeps the access cost correct for all destinations.
-    use_heuristic = all(
-        hypot(nodes[source].x - nodes[neighbor].x, nodes[source].y - nodes[neighbor].y) <= distance
-        for source, neighbors in graph.items()
-        for neighbor, distance, _ in neighbors
-    )
+    if heuristic_mode == "zero":
+        use_heuristic = False
+    elif heuristic_mode == "euclidean":
+        use_heuristic = True
+    else:
+        use_heuristic = all(
+            hypot(nodes[source].x - nodes[neighbor].x, nodes[source].y - nodes[neighbor].y) <= distance
+            for source, neighbors in graph.items()
+            for neighbor, distance, _ in neighbors
+        )
     queue: list[tuple[float, float, str, list[str]]] = [(0.0, 0.0, origin, [origin])]
     best: dict[str, float] = {origin: 0.0}
     while queue:

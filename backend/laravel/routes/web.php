@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\OperatorAlgorithmController;
 use App\Http\Controllers\OperatorAuthController;
 use App\Http\Controllers\OperatorDashboardController;
 use App\Http\Controllers\OperatorMqttController;
@@ -28,6 +29,11 @@ Route::middleware('auth')->prefix('operator')->name('operator.')->group(function
     Route::post('/mqtt/test', [OperatorMqttController::class, 'testConnection'])->name('mqtt.test');
     Route::get('/settings', [OperatorSettingsController::class, 'index'])->name('settings');
     Route::put('/settings', [OperatorSettingsController::class, 'update'])->name('settings.update');
+    Route::get('/algorithm', [OperatorAlgorithmController::class, 'index'])->name('algorithm');
+    Route::put('/algorithm/params', [OperatorAlgorithmController::class, 'updateParams'])->name('algorithm.params.update');
+    Route::post('/algorithm/params/reset', [OperatorAlgorithmController::class, 'resetParams'])->name('algorithm.params.reset');
+    Route::put('/algorithm/edges', [OperatorAlgorithmController::class, 'updateEdgesBulk'])->name('algorithm.edges.update');
+    Route::put('/algorithm/nodes', [OperatorAlgorithmController::class, 'updateNodesBulk'])->name('algorithm.nodes.update');
     Route::get('/sensors-health', [OperatorSensorHealthController::class, 'index'])->name('sensors-health');
     Route::get('/sensors-health/data', [OperatorSensorHealthController::class, 'data'])->name('sensors-health.data');
     Route::put('/sensors-health/led-config', [OperatorSensorHealthController::class, 'saveLedConfig'])->name('sensors-health.led-config');

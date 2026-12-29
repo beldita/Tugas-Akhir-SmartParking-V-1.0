@@ -88,7 +88,7 @@
                         <input type="number" step="0.1" min="0.5" max="100" name="vehicle_large_min_length_m"
                                value="{{ old('vehicle_large_min_length_m', $settings['vehicle_large_min_length_m']) }}" required
                                class="mt-1 w-full rounded-lg border border-[#ced4da] bg-white px-3 py-2 text-xs tabular-nums focus:border-[#5664d2] focus:outline-none">
-                        <p class="mt-1 text-[10.5px] text-[#74788d]">Panjang tepat pada batas ini berada di luar kedua kelas.</p>
+                        <p class="mt-1 text-[10.5px] text-[#74788d]">Panjang ≤ batas ini masuk kelas SMALL; di atas batas ini masuk kelas LARGE.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-[#505d69]">Panjang Maksimum Valid (m)</label>

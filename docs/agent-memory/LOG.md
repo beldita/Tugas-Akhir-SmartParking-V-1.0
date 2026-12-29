@@ -1,5 +1,11 @@
 # Log implementasi dan verifikasi
 
+## 2026-12-30 · Panel Kontrol Parameter Algoritma A* & Dijkstra (`/operator/algorithm`)
+
+- **Engine Python (`algorithm/parking_planner/`)**: menambahkan skema opsional `AlgorithmParams` di [schemas.py](../../algorithm/parking_planner/schemas.py) dan mendukung parameter dinamis pada [slot_selection.py](../../algorithm/parking_planner/slot_selection.py), [routing.py](../../algorithm/parking_planner/routing.py), dan [planner.py](../../algorithm/parking_planner/planner.py): metode heuristik slot (`manhattan`/`euclidean`/`zero`), bobot biaya akses (`w_g`), bobot heuristik (`w_h`), bobot penalti fit (`w_f`), `reservation_penalty`, mode heuristik graf A* (`auto`/`euclidean`/`zero`), serta `dijkstra_edge_multiplier`. Default mempertahankan perilaku sebelumnya 100%.
+- **Panel Operator Laravel**: menambahkan [OperatorAlgorithmController.php](../../backend/laravel/app/Http/Controllers/OperatorAlgorithmController.php), rute `/operator/algorithm` di [routes/web.php](../../backend/laravel/routes/web.php), pengiriman `algorithm_params` ke FastAPI pada [ParkingRoutePlanner.php](../../backend/laravel/app/Services/ParkingRoutePlanner.php), halaman [algorithm.blade.php](../../backend/laravel/resources/views/operator/algorithm.blade.php) (3 tab: Parameter A* & Dijkstra, edit massal Bobot Jarak Antar Titik Dijkstra, dan edit massal Koordinat Heuristik Node A*), serta menu sidebar di [operator.blade.php](../../backend/laravel/resources/views/layouts/operator.blade.php) dan tombol pintasan di [dashboard.blade.php](../../backend/laravel/resources/views/operator/dashboard.blade.php).
+- **Verifikasi**: 6/6 tes Python (`algorithm/tests`) lulus; `php -l` lulus untuk seluruh file PHP yang ditambah/diubah; `npm run build` (Vite) lulus (`1.63s`). PHPUnit penuh tidak dijalankan di host karena PHP lokal v8.3.6 (Composer memerlukan PHP >= 8.4.1 di container).
+
 ## 2026-12-27 · Batas Ambang Panjang (10 m) Inklusif ke Kelas `SMALL`
 
 - Memperbarui [ParkingRoutePlanner.php](../../backend/laravel/app/Services/ParkingRoutePlanner.php) (`classifyLength`) agar nilai tepat pada ambang batas global (`vehicle_large_min_length_m`, default `10 m`) masuk ke kelas **`SMALL`** (`<= 10 m = SMALL`, `> 10 m` s.d. `20 m = LARGE`), sesuai panjang slot `SMALL` (`10 × 5 m`).

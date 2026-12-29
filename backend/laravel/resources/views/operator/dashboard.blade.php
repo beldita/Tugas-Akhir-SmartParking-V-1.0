@@ -76,6 +76,10 @@
                     </svg>
                     <span>Muat Ulang</span>
                 </button>
+                <a href="{{ route('operator.algorithm') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-[#1cbb8c]/30 bg-[#1cbb8c]/[0.08] px-3.5 py-2 text-xs font-semibold text-[#0f7a5a] transition hover:bg-[#1cbb8c]/15">
+                    <span>Algoritma A* &amp; Dijkstra</span>
+                </a>
                 <a href="{{ route('operator.sensors-health') }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-[#5664d2]/30 bg-[#5664d2]/[0.06] px-3.5 py-2 text-xs font-semibold text-[#5664d2] transition hover:bg-[#5664d2]/15">
                     <span>Sensor &amp; LED</span>

@@ -1,7 +1,7 @@
 from .routing import Edge, Node, astar, dijkstra
 from .schemas import RoutePlanRequest
 from .slot_selection import (
-    manhattan_distance,
+    compute_heuristic,
     slot_score,
     slot_size_preference,
     slot_supports_vehicle,
@@ -9,8 +9,13 @@ from .slot_selection import (
 
 
 def plan_route(request: RoutePlanRequest):
+    params = request.algorithm_params
+    edge_multiplier = params.dijkstra_edge_multiplier
     nodes = {node.id: Node(node.id, node.x, node.y) for node in request.nodes}
-    edges = [Edge(edge.id, edge.source, edge.target, edge.distance_m, edge.active) for edge in request.edges]
+    edges = [
+        Edge(edge.id, edge.source, edge.target, round(edge.distance_m * edge_multiplier, 4), edge.active)
+        for edge in request.edges
+    ]
     blocked = set(request.blocked_edge_ids)
     vehicle = request.vehicle
     origin = nodes[request.origin_node_id]
@@ -28,7 +33,14 @@ def plan_route(request: RoutePlanRequest):
             continue
 
         if request.target_slot_id is None:
-            access_cost, _ = astar(origin.id, slot.anchor_node_id, nodes, edges, blocked)
+            access_cost, _ = astar(
+                origin.id,
+                slot.anchor_node_id,
+                nodes,
+                edges,
+                blocked,
+                heuristic_mode=params.astar_graph_heuristic_mode,
+            )
         else:
             access_cost, _, _ = dijkstra(origin.id, slot.anchor_node_id, edges, blocked)
         if access_cost is None:
@@ -42,10 +54,23 @@ def plan_route(request: RoutePlanRequest):
         priority, score, fit_penalty = 0, access_cost, 0
         if use_prototype_score:
             anchor = nodes[slot.anchor_node_id]
-            heuristic = manhattan_distance((origin.x, origin.y), (anchor.x, anchor.y))
+            heuristic = compute_heuristic(
+                (origin.x, origin.y),
+                (anchor.x, anchor.y),
+                metric=params.astar_heuristic_metric,
+            )
             score, fit_penalty = slot_score(
-                access_cost, heuristic, slot.length_m, slot.width_m,
-                vehicle.length_m, vehicle.width_m, slot.reserved_for_vehicle,
+                access_cost,
+                heuristic,
+                slot.length_m,
+                slot.width_m,
+                vehicle.length_m,
+                vehicle.width_m,
+                slot.reserved_for_vehicle,
+                access_cost_weight=params.astar_access_cost_weight,
+                heuristic_weight=params.astar_heuristic_weight,
+                fit_penalty_weight=params.astar_fit_penalty_weight,
+                reservation_penalty_value=params.astar_reservation_penalty,
             )
             priority = slot_size_preference(slot.slot_type, vehicle.vehicle_type)
         candidate = {

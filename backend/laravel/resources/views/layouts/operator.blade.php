@@ -91,6 +91,17 @@
                         </svg>
                         <span>Parameter Global</span>
                     </a>
+
+                    <a href="{{ route('operator.algorithm') }}"
+                       class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition {{ request()->routeIs('operator.algorithm*') ? 'bg-[#2f374b] text-white' : 'text-[#8590a5] hover:bg-white/5 hover:text-[#d7e4ec]' }}">
+                        <svg class="h-[18px] w-[18px] shrink-0 {{ request()->routeIs('operator.algorithm*') ? 'text-[#5664d2]' : 'text-[#8590a5]' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="5" cy="6" r="2.5"/>
+                            <circle cx="19" cy="6" r="2.5"/>
+                            <circle cx="12" cy="18" r="2.5"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 6h9M6.5 8.2 10.6 15.8M17.5 8.2 13.4 15.8"/>
+                        </svg>
+                        <span>Algoritma A* &amp; Dijkstra</span>
+                    </a>
                 </div>
             </div>
 

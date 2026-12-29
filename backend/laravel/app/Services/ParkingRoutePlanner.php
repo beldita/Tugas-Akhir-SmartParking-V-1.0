@@ -81,6 +81,7 @@ class ParkingRoutePlanner
                 'blocked_edge_ids' => $blockedEdgeIds,
                 'vehicle' => ['vehicle_type' => $vehicleType, 'length_m' => $lengthM, 'width_m' => $widthM],
                 'target_slot_id' => $targetSlotId,
+                'algorithm_params' => \App\Http\Controllers\OperatorAlgorithmController::currentParams(),
             ])->throw()->json();
         } catch (ConnectionException $exception) {
             throw new RuntimeException('Route planner is unavailable.', previous: $exception);

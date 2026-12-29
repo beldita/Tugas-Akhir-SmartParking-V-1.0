@@ -37,6 +37,16 @@ class Vehicle(BaseModel):
     width_m: float = Field(gt=0)
 
 
+class AlgorithmParams(BaseModel):
+    astar_heuristic_metric: Literal["manhattan", "euclidean", "zero"] = "manhattan"
+    astar_heuristic_weight: float = Field(default=1.0, ge=0.0, le=10.0)
+    astar_access_cost_weight: float = Field(default=1.0, ge=0.0, le=10.0)
+    astar_fit_penalty_weight: float = Field(default=1.0, ge=0.0, le=10.0)
+    astar_reservation_penalty: float = Field(default=1000.0, ge=0.0, le=100000.0)
+    astar_graph_heuristic_mode: Literal["auto", "euclidean", "zero"] = "auto"
+    dijkstra_edge_multiplier: float = Field(default=1.0, gt=0.0, le=10.0)
+
+
 class RoutePlanRequest(BaseModel):
     topology_revision: str
     origin_node_id: str
@@ -46,6 +56,7 @@ class RoutePlanRequest(BaseModel):
     blocked_edge_ids: list[str] = Field(default_factory=list)
     vehicle: Vehicle
     target_slot_id: str | None = None
+    algorithm_params: AlgorithmParams = Field(default_factory=AlgorithmParams)
 
     @model_validator(mode="after")
     def topology_references_exist(self):
